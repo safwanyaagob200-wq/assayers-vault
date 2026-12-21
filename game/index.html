@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Assayer's Vault — an escape room in one frame</title>
+<meta name="description" content="Locked in the Meridian Assay House vault: three locks, a clue hidden in plain sight, a keypad, a dial, and an inventory of everything you find.">
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: #08131a;
+    background: radial-gradient(1200px 600px at 50% 38%, #14303c 0%, #08131a 70%);
+    display: flex; align-items: center; justify-content: center;
+    font-family: Georgia, 'Times New Roman', serif;
+    overflow: hidden;
+  }
+  #game {
+    display: block;
+    border-radius: 10px;
+    box-shadow: 0 24px 70px rgba(0,0,0,0.65), 0 0 0 2px rgba(201,151,63,0.45);
+    background: #0d2229;
+  }
+</style>
+</head>
+<body>
+<canvas id="game" width="1280" height="480" aria-label="The Assayer's Vault escape room game"></canvas>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
