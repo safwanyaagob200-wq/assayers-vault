@@ -2,15 +2,15 @@
 [![rank](https://make.fun/badge/best-escape-room-game-20261221-1600/safwanyaagob200-wq/assayers-vault/rank.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-escape-room-game-20261221-1600)
 [![reward](https://make.fun/badge/best-escape-room-game-20261221-1600/safwanyaagob200-wq/assayers-vault/reward.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600?utm_source=github&utm_medium=readme&utm_campaign=best-escape-room-game-20261221-1600)
 
-# The Assayer's Vault — 53 Hotspots, 18 Items, 16 Feats, 12 Scarabs, 5 Endings ⚖
+# Every Wrong Code Heats the Room — The Assayer's Vault × Brass Orrery ⚖🌙
 
 *One room, one frame, three locks: a chain padlock that wants iron, a keypad
 that wants numbers, and a dial that wants the sky. You are the night assayer
 of the Meridian Assay House, locked in after the furnace bell — and everything
 you need is already in the room, some of it hidden in plain sight.*
 
-**1 room · 3 locks · 53 hotspots · 18 items · 18 objectives · 6 ore samples ·
-16 feats · 12 scarabs · 18 clues · 5 endings · 3 modes**
+**1 room · 3 locks · 54 hotspots · 18 items · 19 objectives · 6 ore samples ·
+18 feats · 12 scarabs · 19 clues · 6 endings · 3 modes · 36 seeded nights**
 
 ## The escape
 
@@ -22,27 +22,31 @@ cage, steam valve and gauge, fuse box, door plate and the great vault door
 with its **chain padlock, keypad lock and dial lock**, three lamps above it
 turning green as each surrenders.
 
-- **18 chained objectives** that feed each other: drawer → brass key;
+- **19 chained objectives** that feed each other: drawer → brass key;
   hammer, chisel and tongs off the tool board; cabinet → oil and matches;
   wall chart and reagent shelf; rusted valve → drained grate → crank →
-  hanging cage → silver key → strongbox → gear and star chart → the founder's
-  hour (7:35, painted on his pocket watch — the clue in plain sight, readable
-  up close with the magnifier under the rug) → fuse → power; ledger books in
-  colour order → a gold bar stamped 79; a lit furnace melting wax → the dial
-  handle; **six ore samples at the assay bench**, judged by colour, heft,
+  hanging cage → silver key → strongbox → gear and star chart → magnifier wakes its hidden ink →
+  **brass orrery** aligns tonight's sky order → the founder's hour (painted
+  on his pocket watch, readable up close with the magnifier) → fuse → power;
+  ledger books in tonight's colour order → a gold bar stamped 79; a lit
+  furnace melting wax → the dial handle, its heat glowing through the room; **six ore samples at the assay bench**, judged by colour, heft,
   streak and acid to earn the house hallmark stamp; a balance scale that must
-  weigh true at 79 → the iron door key; keypad code **7935** (the king of
-  metals' number, then the founder's minutes); dial turned **Sun, Moon, Star,
-  Comet**; chain; door; and 12 golden scarabs for the golden exit.
+  weigh true at 79 → the iron door key; keypad code **79 + the founder's minutes**; dial turned in the
+  orrery's sky order; chain; door; and 12 golden scarabs for the golden exit.
 - **18 inventory items** with lore and icons — keys, tools, magnifier, quartz
   cracked from the coal, the assay stamp itself — with flying pickups,
   select-and-use or smart auto-use.
-- **53 clickable hotspots**, **18 journal clues**, **16 feats** (Master
-  Assayer, Flawless Bench, Hallmarked, Keen Eye, Quartz Finder, Scarab
-  Collector…) and a journal that keeps the escape plan, every clue and every
-  feat on one page.
-- **5 endings** — Golden Exit, Master Assayer, Swift Shadow, Scarab Keeper,
-  or a plain escape — earned by scarabs, bench work, speed and hints.
+- **54 clickable hotspots**, **19 journal clues**, **18 feats** and a journal
+  that keeps the escape plan, every clue and every feat on one page.
+- **36 seeded nights**: the stopped-clock hour, keypad code, ledger order and
+  dial sky-order change per seed (`?seed=1..36`, or cycle on the cover).
+  Wrong keypad codes flare the furnace and heat the room (live thermometer).
+- **Combine items** (magnifier+star chart, stamp+gold, hammer+quartz,
+  tongs+gold) and **close-inspect** any item by clicking it twice.
+- **Autosave + Continue**, remembered **best score**, score breakdown on the
+  result card, and accessibility toggles: contrast, large text, calm motion.
+- **6 endings** — Golden Exit, Astronomer Assayer, Master Assayer, Swift
+  Shadow, Scarab Keeper, or a plain escape.
 - **3 modes** from the cover: Story (hints in **3 tiers** — nudge, step,
   exact answer), Timed 10:00 (escape before the furnace cools), and No-Hint.
   A stall sparkle after 40 quiet seconds, timer/countdown, score and a

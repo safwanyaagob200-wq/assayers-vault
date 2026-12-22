@@ -1,44 +1,33 @@
-// story.js — every word the vault speaks.
-
 export const TITLE = "THE ASSAYER'S VAULT";
-export const SUBTITLE = 'Escape before the furnace cools';
-
-// Advertised content volume — every number real and playtest-verified.
+export const SUBTITLE = 'Every wrong code heats the room — escape before the furnace cools';
 export const COUNTS = {
-  rooms: 1, locks: 3, hotspots: 53, items: 18, objectives: 18,
-  feats: 16, scarabs: 12, endings: 5, clues: 18, samples: 6,
+  rooms: 1, locks: 3, hotspots: 54, items: 18, objectives: 19,
+  feats: 18, scarabs: 12, endings: 6, clues: 19, samples: 6, seeds: 36,
 };
 export const COUNTS_LINE =
-  '1 room · 3 locks · 53 hotspots · 18 items · 18 objectives · ' +
-  '16 feats · 12 scarabs · 18 clues · 5 endings';
-
+  '1 room · 3 locks · 54 hotspots · 18 items · 19 objectives · ' + '18 feats · 12 scarabs · 19 clues · 6 endings · 36 seeded nights';
 export const INTRO =
-  'The furnace bell rang, the porter turned his key, and the vault door ' +
-  'sealed itself on its three locks: chain, keypad and dial. ' +
-  'You are the night assayer. Everything you need is already in this room — ' +
-  'some of it hidden in plain sight.';
-
+  'The furnace bell rang, the porter turned his key, and the vault door ' + 'sealed itself on its three locks: chain, keypad and dial. ' + 'You are the night assayer. Everything you need is already in this room — ' + 'some of it hidden in plain sight.';
 export const ITEMS = {
-  brassKey:   { name: 'Brass Key',    short: 'Brass Key', lore: 'Warm from the desk drawer. Its bow is stamped with a tiny cabinet.' },
+  brassKey:   { name: 'Brass Key',    short: 'Brass Key', lore: 'Warm from the drawer; its bow is stamped with a cabinet.' },
   assayNote:  { name: 'Assay Note',   short: 'Assay Note', lore: '“Au — 79. The king of metals keeps his number. Weigh true, and the drawer believes you.”' },
-  hammer:     { name: 'Assay Hammer', short: 'Hammer',    lore: 'A short, heavy hammer for cracking ore samples open.' },
-  chisel:     { name: 'Cold Chisel',  short: 'Chisel',    lore: 'Its edge is bright from use. Floorboards and coal fear it.' },
-  tongs:      { name: 'Furnace Tongs', short: 'Tongs',    lore: 'Long iron tongs, blackened at the tips by a thousand crucibles.' },
-  oilCan:     { name: 'Oil Can',      short: 'Oil Can',   lore: 'Machine oil, still full. Something in here has rusted shut.' },
+  hammer:     { name: 'Assay Hammer', short: 'Hammer',    lore: 'Short and heavy, for cracking ore.' },
+  chisel:     { name: 'Cold Chisel',  short: 'Chisel',    lore: 'Bright-edged. Floorboards and coal fear it.' },
+  tongs:      { name: 'Furnace Tongs', short: 'Tongs',    lore: 'Long tongs, blackened by a thousand crucibles.' },
+  oilCan:     { name: 'Oil Can',      short: 'Oil Can',   lore: 'Still full. Something has rusted shut.' },
   matches:    { name: 'Matches',      short: 'Matches',   lore: 'A dry box of long furnace matches.' },
   crank:      { name: 'Iron Crank',   short: 'Iron Crank', lore: 'Fished from the drained grate. It fits a square winch socket.' },
-  silverKey:  { name: 'Silver Key',   short: 'Silver Key', lore: 'It rode down in the hanging cage. Small, bright, recently polished.' },
-  gear:       { name: 'Brass Gear',   short: 'Brass Gear', lore: 'A spare gear from the strongbox. The clock above the desk is missing one.' },
-  starChart:  { name: 'Star Chart',   short: 'Star Chart', lore: 'Four marks circled in red ink: Sun, Moon, Star, Comet. “Turn as the sky turns.”' },
-  magnifier:  { name: 'Magnifier',    short: 'Magnifier', lore: 'A brass-rimmed lens. Small print and painted watches fear it.' },
-  quartz:     { name: 'Quartz Sample', short: 'Quartz',   lore: 'Glassy white quartz from the coal scuttle, veined like frozen lightning.' },
-  fuse:       { name: 'Ceramic Fuse', short: 'Fuse',      lore: 'Dropped from the clock when its hands found the founder’s hour.' },
-  goldBar:    { name: 'Gold Bar',     short: 'Gold Bar',  lore: 'Stamped 79 — not its weight in grams, the assayer’s private joke. Or is it?' },
-  dialHandle: { name: 'Dial Handle',  short: 'Handle',    lore: 'It was sleeping inside a block of wax on the furnace crown.' },
-  assayStamp: { name: 'Assay Stamp',  short: 'Stamp',     lore: 'The house hallmark stamp, earned at the bench. It marks true gold.' },
-  ironKey:    { name: 'Iron Door Key', short: 'Iron Key', lore: 'Heavy as a promise. This is the chain padlock’s key.' },
+  silverKey:  { name: 'Silver Key',   short: 'Silver Key', lore: 'It rode down in the cage. Small and bright.' },
+  gear:       { name: 'Brass Gear',   short: 'Brass Gear', lore: 'From the strongbox. The clock is missing one.' },
+  starChart:  { name: 'Star Chart',   short: 'Star Chart', lore: 'Four red-circled marks; tonight’s order hides until the orrery turns.' },
+  magnifier:  { name: 'Magnifier',    short: 'Magnifier', lore: 'Brass-rimmed. Small print fears it.' },
+  quartz:     { name: 'Quartz Sample', short: 'Quartz',   lore: 'White quartz veined like frozen lightning.' },
+  fuse:       { name: 'Ceramic Fuse', short: 'Fuse',      lore: 'Dropped when the clock found the founder’s hour.' },
+  goldBar:    { name: 'Gold Bar',     short: 'Gold Bar',  lore: 'Stamped 79 — the assayer’s private joke. Or is it?' },
+  dialHandle: { name: 'Dial Handle',  short: 'Handle',    lore: 'It slept in wax on the furnace crown.' },
+  assayStamp: { name: 'Assay Stamp',  short: 'Stamp',     lore: 'Earned at the bench. It marks true gold.' },
+  ironKey:    { name: 'Iron Door Key', short: 'Iron Key', lore: 'Heavy as a promise. The chain padlock’s key.' },
 };
-
 export const OBJECTIVES = [
   { id: 'drawer',   text: 'Search the assayer’s desk' },
   { id: 'tools',    text: 'Take the hammer, chisel and tongs' },
@@ -47,6 +36,7 @@ export const OBJECTIVES = [
   { id: 'valve',    text: 'Free the rusted valve and drain the grate' },
   { id: 'cage',     text: 'Lower the hanging cage' },
   { id: 'strongbox',text: 'Open the desk strongbox' },
+  { id: 'orrery',   text: 'Reveal the star chart and align the brass orrery' },
   { id: 'clock',    text: 'Set the clock to the founder’s hour' },
   { id: 'books',    text: 'Pull the ledger books in their order' },
   { id: 'power',    text: 'Restore power to the keypad' },
@@ -59,7 +49,6 @@ export const OBJECTIVES = [
   { id: 'escape',   text: 'Open the vault door and walk out' },
   { id: 'scarabs',  text: 'Find all 12 golden scarabs (optional)' },
 ];
-
 export const ACHIEVEMENTS = [
   { id: 'firstFind',   name: 'First Find',       how: 'Pick up your first item' },
   { id: 'toolCollector', name: 'Tool Collector', how: 'Take hammer, chisel and tongs' },
@@ -77,9 +66,9 @@ export const ACHIEVEMENTS = [
   { id: 'swift',       name: 'Swift Assayer',    how: 'Escape in under 6 minutes' },
   { id: 'scarabAll',   name: 'Scarab Collector', how: 'Find all 12 golden scarabs' },
   { id: 'vaultBreaker', name: 'Vault Breaker',   how: 'Open the great vault door' },
+  { id: 'astronomer', name: 'Night Astronomer', how: 'Align the brass orrery' },
+  { id: 'combiner', name: 'Hands Together', how: 'Combine two inventory items' },
 ];
-
-// Assay bench: six samples, four honest clues each, one true verdict.
 export const ASSAY_VERDICTS = ['Gold', 'Pyrite', 'Silver', 'Copper'];
 export const ASSAY_SAMPLES = [
   { id: 'A', name: 'Sample A · Quartz Vein', color: '#f2c94c', answer: 'Gold',
@@ -101,40 +90,38 @@ export const ASSAY_SAMPLES = [
     clues: ['Brass-yellow, sparkles hard', 'Surprisingly light', 'Streak: dark grey-green', 'Smells of sulphur when struck'],
     why: 'Light, dark streak, sulphur smell — pyrite in slag.' },
 ];
-
-// Hint ladder, three tiers: nudge, step, exact answer. Solve order.
 export const HINTS = [
   { when: s => !s.flags.drawerOpen,
     nudge: 'Assayers keep keys near their ledgers.',
-    text: 'The desk drawer is not locked. Click it — assayers keep keys near their ledgers.',
+    text: 'Click the desk drawer; keys live near ledgers.',
     exact: 'Click the desk drawer (bottom left) for the Brass Key and the Assay Note.' },
   { when: s => !s.objectivesDone.has('tools') && !s.flags.cabinetOpen,
     nudge: 'A workman is known by his tools.',
-    text: 'The tool board under the clock holds a hammer, a chisel and tongs. Take all three.',
+    text: 'Take hammer, chisel and tongs under the clock.',
     exact: 'Click the hammer, chisel and tongs on the board beneath the clock.' },
   { when: s => !s.flags.cabinetOpen,
     nudge: 'The brass key is stamped with its home.',
-    text: 'The Brass Key’s bow is stamped with a cabinet. Try it on the wall cabinet.',
+    text: 'Try the Brass Key on the wall cabinet.',
     exact: 'Click the wall cabinet — the Brass Key opens it for oil and matches.' },
   { when: s => !s.objectivesDone.has('chart') && !s.flags.valveTurned,
     nudge: 'The house teaches its tests on the wall.',
-    text: 'Read the assay wall chart and the three reagent bottles above the cabinet.',
+    text: 'Read the wall chart and three reagents.',
     exact: 'Click the wall chart, then the acid, flux and borax bottles.' },
   { when: s => !s.flags.valveOiled,
     nudge: 'Rust hates one thing in this room.',
-    text: 'That valve wheel is rusted solid. The Oil Can was made for exactly this.',
+    text: 'Oil the rusted valve wheel.',
     exact: 'Click the red valve wheel on the steam pipe to oil it.' },
   { when: s => !s.flags.valveTurned,
     nudge: 'Oiled things want turning.',
-    text: 'Oiled and ready — click the valve wheel again to turn it.',
+    text: 'Click the oiled valve again.',
     exact: 'Click the valve wheel again; the grate will drain.' },
   { when: s => !s.flags.crankTaken,
     nudge: 'The water left something behind.',
-    text: 'The grate drained. Something iron glints down there — click the grate.',
+    text: 'Click the drained grate.',
     exact: 'Click the floor grate to take the Iron Crank.' },
   { when: s => !s.flags.cageDown,
     nudge: 'Square peg, square socket.',
-    text: 'The Iron Crank fits the winch beside the hanging cage.',
+    text: 'Fit the crank to the cage winch.',
     exact: 'Click the winch twice: fit the crank, then wind the cage down.' },
   { when: s => !s.flags.silverTaken,
     nudge: 'The cage guarded something bright.',
@@ -142,96 +129,96 @@ export const HINTS = [
     exact: 'Click the lowered cage for the Silver Key.' },
   { when: s => !s.flags.strongboxOpen,
     nudge: 'Small bright key, small bright lock.',
-    text: 'A small bright key for a small bright lock: the strongbox on the desk.',
+    text: 'Silver Key, desk strongbox.',
     exact: 'Click the strongbox on the desk for the gear and star chart.' },
+  { when: s => !s.flags.orreryAligned && s.inventory.includes('starChart'),
+    nudge: 'Brass planets remember tonight’s sky.',
+    text: 'Combine the magnifier with the star chart, then click the brass orrery by the cage.',
+    exact: 'Select the magnifier, click the star chart in inventory, then click the orrery.' },
   { when: s => !s.flags.clockSolved,
     nudge: 'The founder still tells the time.',
-    text: 'Look at the founder’s portrait — really look. His watch, and the scratches on the frame, agree on an hour.',
-    exact: 'Fit the gear in the clock, then set it to 7:35 — the portrait watch’s hour.' },
+    text: 'Read the portrait watch closely.',
+    exact: 'Fit the gear, then set the clock to the exact hour on the portrait watch tonight.' },
   { when: s => !s.flags.booksSolved,
     nudge: 'The cabinet note named four colours.',
-    text: 'The cabinet note lists colours: Ruby, Amber, Jade, Sapphire. Pull those ledger books in that order.',
-    exact: 'Pull the Ruby, Amber, Jade and Sapphire ledgers in that exact order.' },
+    text: 'The cabinet note names tonight’s ledger colours. Pull them in that order.',
+    exact: 'Re-read the cabinet note in your journal and pull its four colours in order.' },
   { when: s => !s.flags.powerOn,
     nudge: 'Dead keys want a living fuse.',
-    text: 'The fuse box by the door is empty. You are carrying its fuse.',
+    text: 'Seat your fuse by the door.',
     exact: 'Click the fuse box beside the vault door to seat the Ceramic Fuse.' },
   { when: s => !s.flags.furnaceLit,
     nudge: 'Wax melts. Wax hides things.',
-    text: 'Long matches, dry furnace. Light it — wax melts, and wax hides things.',
+    text: 'Light the furnace; wax hides things.',
     exact: 'Click the furnace to light it with the matches.' },
   { when: s => !s.flags.waxMelted,
     nudge: 'Patience before gold.',
-    text: 'Give the furnace a moment. The wax block on its crown is softening.',
+    text: 'Wait; the wax is softening.',
     exact: 'Wait a few seconds; the wax melts and frees the Dial Handle.' },
   { when: s => !s.objectivesDone.has('assay') && !s.flags.scaleSolved,
     nudge: 'Six samples wait for a verdict.',
-    text: 'The assay bench holds six ore samples. Read each one’s clues and stamp its true name.',
-    exact: 'Click the assay bench. Gold: soft, heavy, golden streak. Pyrite: hard, light, dark streak.' },
+    text: 'Stamp each sample’s true name.',
+    exact: 'Bench: gold soft/heavy/golden; pyrite hard/light/dark.' },
   { when: s => !s.flags.scaleSolved,
     nudge: 'The king of metals keeps his number.',
-    text: 'The assay note: Au, 79. Balance the gold bar with weights that sum to its stamp.',
-    exact: 'Put the gold bar on the scale and add weights totalling exactly 79 (50+20+5+2+1+1, or 50+10+10+5+2+2).' },
+    text: 'The assay note: Au,79. Balance the gold bar with weights that sum to its stamp.',
+    exact: 'Weights totalling 79: 50+20+5+2+1+1.' },
   { when: s => !s.locks.keypad,
     nudge: 'Two numbers you already know.',
-    text: 'Four digits: the king’s number first, then the founder’s minutes. 79 and 35.',
-    exact: 'Keypad code: 7 9 3 5.' },
+    text: 'Four digits: the king’s number first, then the founder’s minutes tonight.',
+    exact: 'Keypad: 79 followed by the two minute digits on the portrait watch.' },
   { when: s => !s.locks.dial,
     nudge: 'The star chart circled the way.',
-    text: 'Fit the Dial Handle, then turn Sun, Moon, Star, Comet — as the star chart circles them.',
-    exact: 'Dial sequence: Sun, Moon, Star, Comet. Rotate each to the pointer and press SET.' },
+    text: 'Fit the Dial Handle, then turn the sky order the orrery revealed tonight.',
+    exact: 'Align the orrery, read its order, rotate each symbol to the pointer and press SET.' },
   { when: s => !s.locks.chain,
     nudge: 'Iron earned, iron spent.',
     text: 'The Iron Door Key was earned at the scale. The chain padlock is waiting.',
     exact: 'Click the chain padlock with the Iron Door Key.' },
   { when: () => true,
     nudge: 'Three lamps burn green.',
-    text: 'All three locks are open. Click the vault door and walk out into the night.',
+    text: 'Click the vault door and walk out.',
     exact: 'Click the vault door to escape.' },
 ];
-
-// All 18 journal clues, each reachable by clicking.
 export const CLUES = {
-  threeLocks: { title: 'The three locks', body: 'Chain padlock (a key), keypad bolt (a code), dial wheel (a sequence). The lamps above the door turn green as each lock surrenders.' },
+  threeLocks: { title: 'The three locks', body: 'Chain (key), keypad (code), dial (sequence). Lamps turn green as each surrenders.' },
   assayNote: { title: 'Assay note', body: '“Au — 79. The king of metals keeps his number. Weigh true, and the drawer believes you.”' },
-  cabinetNote: { title: 'Cabinet note', body: '“Ledger order, for the niche: Ruby, Amber, Jade, Sapphire. Pull, do not push. — M.”' },
-  portrait: { title: 'The founder’s portrait', body: 'His pocket watch reads 7:35, painted needle-sharp. Scratched into the frame’s gilt, in a careful hand: “I stopped at my hour. Set me right and I will give up what I swallowed.” The clock above the desk has no gear…' },
-  portraitWatch: { title: 'The painted watch', body: 'Under the lens the watch is unmistakable: 7:35, and engraved beneath it, “my hour”. The founder stopped time at 7:35 — the clock above the desk should agree.' },
-  starChart: { title: 'Star chart', body: 'Four marks circled in red ink: Sun, Moon, Star, Comet. “Turn as the sky turns.”' },
-  window: { title: 'The window', body: 'Moonlight, a yard wall, and the city asleep. The bars are new. The sill, however, collects interesting dust.' },
-  furnacePlate: { title: 'Furnace plate', body: 'MERIDIAN No. 4. “Wax before gold. Patience before both.” Someone left a block of sealing wax on the crown to warm.' },
-  doorPlate: { title: 'Vault door plate', body: 'Three locks, three tempers: the chain wants iron, the keypad wants numbers, the dial wants the sky. — House rule, carved 1911.' },
-  wallChart: { title: 'Assay wall chart', body: '“Know your metals: GOLD is soft, heavy, golden-streaked and acid-proof. PYRITE is hard, brittle, light, dark-streaked — fool’s gold. SILVER tarnishes black, streaks bright. COPPER is red, green-crusted, copper-streaked.”' },
-  reagentAcid: { title: 'Reagent: acid', body: 'Nitric acid. It bites silver milky and copper blue-green — but gold shrugs it off. That is how the house tells true gold.' },
-  reagentFlux: { title: 'Reagent: flux', body: 'Flux for the crucible: it coaxes metal to melt clean and leave its slag behind. “Flux before fire, patience before both.”' },
-  reagentBorax: { title: 'Reagent: borax', body: 'Borax, the assayer’s soap. A pinch cleans a melt and makes gold gather bright instead of scattering in the ash.' },
-  toolRack: { title: 'The tool board', body: 'Hammer, chisel, tongs — each hanging in its painted outline. The night assayer’s hands: crack it, pry it, hold it in the fire.' },
-  coalScuttle: { title: 'Coal scuttle', body: 'Furnace coal, and among it a lump of white quartz veined like frozen lightning. A chisel would free it clean.' },
-  rugNote: { title: 'Under the rug', body: 'Beneath the rug’s corner: a brass magnifier and a chalk mark, an arrow pointing at the portrait. Someone wanted the watch read closely.' },
-  floorboard: { title: 'Loose floorboard', body: 'A floorboard by the rug lifts on one nail. Beneath: dust, a button, and the house’s old rule chalked on the joist — “Weigh true.”' },
-  pipeGauge: { title: 'Steam gauge', body: 'The pipe gauge trembles near the red. Steam pressure holds the grate flooded; drain the pipe and the grate drains with it.' },
+  cabinetNote: { title: 'Cabinet note', body: '“Ledger order changes with the night seed. Pull the colours named here, do not push. — M.”' },
+  portrait: { title: 'The founder’s portrait', body: 'His watch is painted needle-sharp. Frame gilt: “I stopped at my hour tonight. Set me right.” The desk clock has no gear…' },
+  portraitWatch: { title: 'The painted watch', body: 'Under the lens: “my hour”. The stopped desk clock should agree tonight.' },
+  starChart: { title: 'Star chart', body: 'Four red-circled marks; tonight’s order hides until the orrery turns.' },
+  window: { title: 'The window', body: 'Moonlight and a sleeping city. The sill collects interesting dust.' },
+  furnacePlate: { title: 'Furnace plate', body: 'MERIDIAN No. 4. “Wax before gold. Patience before both.”' },
+  doorPlate: { title: 'Vault door plate', body: 'Chain wants iron, keypad numbers, dial the sky. — House rule, 1911.' },
+  wallChart: { title: 'Assay wall chart', body: '“GOLD soft, heavy, golden streak. PYRITE hard, light, dark streak. SILVER tarnishes, bright streak. COPPER red, green crust.”' },
+  reagentAcid: { title: 'Reagent: acid', body: 'Nitric acid bites silver milky, copper blue-green; gold shrugs it off.' },
+  reagentFlux: { title: 'Reagent: flux', body: 'Flux melts metal clean, leaving slag behind.' },
+  reagentBorax: { title: 'Reagent: borax', body: 'Borax, assayer’s soap: gold gathers bright, not scattered.' },
+  toolRack: { title: 'The tool board', body: 'Hammer, chisel, tongs in painted outlines: crack, pry, hold in fire.' },
+  coalScuttle: { title: 'Coal scuttle', body: 'Coal, and white quartz veined bright. A chisel frees it.' },
+  rugNote: { title: 'Under the rug', body: 'Under the rug: magnifier and a chalk arrow to the portrait.' },
+  floorboard: { title: 'Loose floorboard', body: 'A loose board; beneath, chalk on the joist: “Weigh true.”' },
+  orrery: { title: 'The brass orrery', body: 'Brass rings and painted planets. Hidden chart ink names tonight’s sky order.' },
+  pipeGauge: { title: 'Steam gauge', body: 'Gauge near red: steam floods the grate. Drain the pipe.' },
 };
-
 export const JOURNAL_SEED = [CLUES.threeLocks];
-
-// Five endings, best first: scarabs, bench work, speed, hints decide.
 export const ENDINGS = [
   { id: 'golden',   name: 'THE GOLDEN EXIT' },
+  { id: 'astronomer', name: 'ASTRONOMER ASSAYER' },
   { id: 'master',   name: 'MASTER ASSAYER' },
   { id: 'swift',    name: 'SWIFT SHADOW' },
   { id: 'keeper',   name: 'SCARAB KEEPER' },
   { id: 'escaped',  name: 'YOU ESCAPED THE VAULT' },
 ];
-
 export function endingFor(s) {
   const scarabs = s.scarabs.size;
   if (scarabs >= COUNTS.scarabs) return ENDINGS[0];
-  if (s.objectivesDone.has('assay') && s.flags.goldStamped) return ENDINGS[1];
-  if (s.elapsed < 360 && s.hintsUsed === 0) return ENDINGS[2];
-  if (scarabs >= 6) return ENDINGS[3];
-  return ENDINGS[4];
+  if (s.flags.orreryAligned && s.objectivesDone.has('assay')) return ENDINGS[1];
+  if (s.objectivesDone.has('assay') && s.flags.goldStamped) return ENDINGS[2];
+  if (s.elapsed < 360 && s.hintsUsed === 0) return ENDINGS[3];
+  if (scarabs >= 6) return ENDINGS[4];
+  return ENDINGS[5];
 }
-
 export function endingText(s) {
   const mins = Math.floor(s.elapsed / 60);
   const secs = Math.floor(s.elapsed % 60);
@@ -239,22 +226,18 @@ export function endingText(s) {
   const end = endingFor(s);
   const time = `Out in ${mins}m ${secs}s`;
   const bodies = {
-    golden: `${time}, with all twelve golden scarabs in your pocket. ` +
-      'The porter will swear the vault was empty. The scarabs know better.',
-    master: `${time}, the house stamp in your fist and your hallmark on the gold. ` +
-      'Six samples judged true — the Meridian bench has a new master.',
-    swift: `${time}, no hint taken, furnace still warm. ` +
-      'You moved like the night itself was holding the door for you.',
-    keeper: `${time}, carrying ${scarabs} of the 12 golden scarabs. ` +
-      'The rest still hide in plain sight, waiting for a sharper eye.',
+    golden: `${time}, with all twelve golden scarabs in your pocket. ` + 'The porter will swear the vault was empty. The scarabs know better.',
+    astronomer: `${time}, brass planets still turning behind you. You read the hidden sky, judged the ore, and left by starlight.`,
+    master: `${time}, the house stamp in your fist and your hallmark on the gold. ` + 'Six samples judged true — the Meridian bench has a new master.',
+    swift: `${time}, no hint taken, furnace still warm. ` + 'You moved like the night itself was holding the door for you.',
+    keeper: `${time}, carrying ${scarabs} of the 12 golden scarabs. ` + 'The rest still hide in plain sight, waiting for a sharper eye.',
     escaped: `${time}, furnace still warm behind you. ` +
       (scarabs > 0
-        ? `You found ${scarabs} of the 12 golden scarabs hidden in plain sight.`
-        : 'Somewhere in that room, twelve golden scarabs are still hiding in plain sight.'),
+       ?`You found ${scarabs} of the 12 golden scarabs hidden in plain sight.`
+       :'Somewhere in that room, twelve golden scarabs are still hiding in plain sight.'),
   };
   return { headline: end.name, body: bodies[end.id] };
 }
-
 export function starRating(s) {
   let stars = 1;
   if (s.elapsed < 600) stars++;
