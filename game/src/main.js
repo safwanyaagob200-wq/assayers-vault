@@ -1,13 +1,11 @@
-// main.js — boots The Assayer's Vault, routes mouse and keyboard input,
-// runs the render loop, and stages the screenshot presets (?shot=cover,
-// keypad, dial, ending) so the maker's screenshots are real game states.
+// main.js — boot, input routing, render loop, screenshot staging.
 
-import { W, H, hotspots, drawRoom, drawHUD, drawInventory, inventorySlots } from './room.js';
+import { W, H, hotspots, drawRoom, drawHUD, drawInventory, inventorySlots, SCARABS } from './room.js';
 import { drawPanel } from './panels.js';
 import {
-  newGame, clickHotspot, panelAction, useHint, update, say, sparkle,
+  newGame, clickHotspot, panelAction, useHint, update, say, sparkle, computeScore,
 } from './puzzles.js';
-import { ITEMS, INTRO } from './story.js';
+import { ITEMS, CLUES, ASSAY_SAMPLES } from './story.js';
 import { ensureAudio, toggleMute, sfx } from './audio.js';
 
 const canvas = document.getElementById('game');
@@ -52,14 +50,14 @@ canvas.addEventListener('click', evt => {
   ensureAudio();
   const p = toGame(evt);
   s.mouse = p;
-  if (!s.started && (!s.panel || s.panel.kind !== 'intro')) {
-    s.started = true;
-    say(s, 'Three locks. One room. Everything you need is already here.');
-  }
 
   if (s.panel) {
     const btn = hit(s.panelButtons, p);
     if (btn) {
+      if (btn.id === 'intro:start') {
+        s.started = true;
+        say(s, 'Three locks. One room. Everything you need is already here.');
+      }
       panelAction(s, btn.id);
       if (s.restart) restart();
       return;
@@ -67,6 +65,8 @@ canvas.addEventListener('click', evt => {
     if (s.panel.kind === 'note') { s.panel = null; sfx.click(); }
     return;
   }
+
+  if (!s.started) s.started = true;
 
   const hud = hit(s.hudButtons, p);
   if (hud) {
@@ -93,16 +93,14 @@ canvas.addEventListener('click', evt => {
   }
 
   const hs = hit(hotspots(s), p);
-  if (hs) {
-    if (!s.started) { s.started = true; }
-    clickHotspot(s, hs);
-  }
+  if (hs) clickHotspot(s, hs);
 });
 
 window.addEventListener('keydown', evt => {
   ensureAudio();
   const key = evt.key.toLowerCase();
-  if (key === 'escape' && s.panel && s.panel.kind !== 'intro' && s.panel.kind !== 'ending') {
+  if (key === 'escape' && s.panel && s.panel.kind !== 'intro' && s.panel.kind !== 'ending'
+      && s.panel.kind !== 'timeout') {
     s.panel = null; sfx.click(); return;
   }
   if (s.panel && s.panel.kind === 'keypad' && /^[0-9]$/.test(key)) {
@@ -117,17 +115,17 @@ window.addEventListener('keydown', evt => {
   if (!s.panel) {
     if (key === 'h') useHint(s);
     else if (key === 'j') { s.panel = { kind: 'journal' }; sfx.click(); }
+    else if (key === 'a') { s.panel = { kind: 'assay' }; sfx.click(); }
     else if (key === 'm') { s.muted = toggleMute(); }
   }
 });
 
 function restart() {
   s = newGame();
-  s.started = true;
-  say(s, INTRO.split('.')[0] + '. Three locks, one room — begin.');
+  s.panel = { kind: 'intro' };
 }
 
-// ---- screenshot staging: real, reachable game states, posed for the camera
+// ---- screenshot staging: real states, every counter staged consistently.
 function stageShot(name) {
   const f = s.flags;
   s.started = true;
@@ -136,13 +134,43 @@ function stageShot(name) {
     f.drawerOpen = f.cabinetOpen = f.valveOiled = f.valveTurned = true;
     f.crankTaken = f.crankFitted = f.cageDown = f.silverTaken = true;
     f.strongboxOpen = f.portraitSeen = f.gearFitted = true;
-    f.furnaceLit = true;
+    f.furnaceLit = f.floorboardOpen = f.rugLifted = true;
     s.cageAnim = 1;
-    s.inventory = ['brassKey', 'assayNote', 'oilCan', 'matches', 'crank', 'silverKey', 'gear', 'starChart'];
-    for (const id of ['drawer', 'cabinet', 'valve', 'cage', 'strongbox']) s.objectivesDone.add(id);
+    s.toolsTaken = new Set(['hammer', 'chisel', 'tongs']);
+    s.readClues = new Set(['chart', 'acid', 'flux', 'borax']);
+    s.inventory = ['brassKey', 'assayNote', 'hammer', 'chisel', 'tongs', 'oilCan',
+      'matches', 'crank', 'silverKey', 'gear', 'starChart', 'magnifier', 'quartz'];
+    for (const id of ['drawer', 'tools', 'cabinet', 'chart', 'valve', 'cage', 'strongbox']) {
+      s.objectivesDone.add(id);
+    }
+    for (const id of ['firstFind', 'toolCollector', 'chartReader', 'plumber', 'keenEye', 'quartzFinder']) {
+      s.achievements.add(id);
+    }
+    s.journal = Object.values(CLUES).slice(0, 12);
     s.elapsed = 187;
-    s.scarabs.add('shelf'); s.scarabs.add('sill');
+    s.scarabs.add('shelf'); s.scarabs.add('sill'); s.scarabs.add('desk');
+    s.assayStamped.add('A'); s.assayStamped.add('B');
     s.messageAge = 99;
+  };
+  const lateGame = () => {
+    midGame();
+    f.clockSolved = f.booksSolved = f.powerOn = f.waxMelted = true;
+    f.goldPlaced = f.scaleSolved = f.goldStamped = f.dialHandleFitted = true;
+    s.booksPulled = [1, 2, 3, 4];
+    s.clock = { hour: 7, minute: 35 };
+    s.scaleWeights = 79;
+    s.inventory.push('fuse', 'goldBar', 'dialHandle', 'assayStamp', 'ironKey');
+    for (const id of ['clock', 'books', 'power', 'furnace', 'assay', 'scale']) {
+      s.objectivesDone.add(id);
+    }
+    for (const id of ['timekeeper', 'librarian', 'assayMaster', 'flawlessAssay', 'weighTrue', 'hallmark']) {
+      s.achievements.add(id);
+    }
+    for (const sample of ASSAY_SAMPLES) s.assayStamped.add(sample.id);
+    s.journal = Object.values(CLUES).slice(0, 16);
+    s.scarabs.add('portrait'); s.scarabs.add('pipe'); s.scarabs.add('rug'); s.scarabs.add('cabinet');
+    s.elapsed = 342;
+    s.hintsUsed = 1;
   };
   if (name === 'cover') {
     midGame();
@@ -152,49 +180,54 @@ function stageShot(name) {
     s.clock = { hour: 7, minute: 35 };
     s.inventory.push('fuse', 'goldBar', 'dialHandle');
     for (const id of ['clock', 'books', 'power', 'furnace']) s.objectivesDone.add(id);
+    for (const id of ['timekeeper', 'librarian']) s.achievements.add(id);
+    s.assayStamped.add('C'); s.assayStamped.add('D'); s.assayStamped.add('E');
+    s.scarabs.add('portrait'); s.scarabs.add('pipe');
     s.elapsed = 264;
-    say(s, 'Three locks. One room. Everything you need is already here.');
+    s.panel = { kind: 'intro' };
   } else if (name === 'keypad') {
-    midGame();
-    f.clockSolved = f.booksSolved = f.powerOn = f.waxMelted = true;
-    s.booksPulled = [1, 2, 3, 4];
-    for (const id of ['clock', 'books', 'power', 'furnace', 'scale']) s.objectivesDone.add(id);
-    s.clock = { hour: 7, minute: 35 };
-    s.inventory.push('fuse');
+    lateGame();
     s.keypadEntry = '79';
     s.panel = { kind: 'keypad' };
   } else if (name === 'dial') {
-    midGame();
-    f.clockSolved = f.powerOn = f.waxMelted = f.dialHandleFitted = true;
-    s.clock = { hour: 7, minute: 35 };
-    s.inventory.push('fuse', 'dialHandle');
+    lateGame();
     s.locks.keypad = true;
+    s.objectivesDone.add('keypad');
     s.dialProgress = 2;
     s.dialAngle = s.dialTargetAngle = -Math.PI / 2; // Star at the pointer
     s.panel = { kind: 'dial' };
   } else if (name === 'ending') {
-    midGame();
-    Object.assign(f, {
-      clockSolved: true, booksSolved: true, powerOn: true, waxMelted: true,
-      goldPlaced: true, scaleSolved: true, dialHandleFitted: true, escaped: true,
-    });
+    lateGame();
+    f.escaped = true;
     s.locks = { chain: true, keypad: true, dial: true };
-    s.booksPulled = [1, 2, 3, 4];
-    s.clock = { hour: 7, minute: 35 };
-    s.scaleWeights = 79;
-    s.inventory.push('fuse', 'goldBar', 'dialHandle', 'ironKey');
-    s.scarabs.add('portrait'); s.scarabs.add('pipe'); s.scarabs.add('rug');
-    for (const id of ['clock', 'books', 'power', 'furnace', 'scale', 'keypad', 'dial', 'chain', 'escape']) {
-      s.objectivesDone.add(id);
-    }
-    for (const id of ['firstFind', 'plumber', 'timekeeper', 'librarian', 'weighTrue', 'scarabFive']) {
-      s.achievements.add(id);
-    }
-    s.elapsed = 342;
-    s.hintsUsed = 1;
-    s.score = 1500 - 342 - 40 + 600;
+    for (const id of ['keypad', 'dial', 'chain', 'escape', 'scarabs']) s.objectivesDone.add(id);
+    for (const id of ['swift', 'scarabAll', 'vaultBreaker']) s.achievements.add(id);
+    for (const sc of SCARABS) s.scarabs.add(sc.id);
+    s.journal = Object.values(CLUES);
+    s.score = computeScore(s);
     s.doorAnim = 1;
     s.panel = { kind: 'ending' };
+  } else if (name === 'assay' || name === 'journal' || name === 'room') {
+    // extra QA presets (not in shots.json): bench, journal, bare room
+    midGame();
+    f.clockSolved = f.booksSolved = f.powerOn = f.waxMelted = true;
+    f.goldPlaced = true; s.scaleWeights = 50;
+    s.booksPulled = [1, 2, 3, 4];
+    s.clock = { hour: 7, minute: 35 };
+    s.inventory.push('fuse', 'goldBar', 'dialHandle');
+    for (const id of ['clock', 'books', 'power', 'furnace']) s.objectivesDone.add(id);
+    for (const id of ['timekeeper', 'librarian']) s.achievements.add(id);
+    s.scarabs.add('portrait'); s.scarabs.add('pipe');
+    s.elapsed = 264;
+    if (name === 'assay') {
+      s.assaySelected = 2;
+      s.assayMsg = '✓ Sample B · River Gravel: Pyrite. Hard, brittle, dark streak — fool’s gold. (2/6)';
+      s.panel = { kind: 'assay' };
+    } else if (name === 'journal') {
+      s.panel = { kind: 'journal' };
+    } else {
+      say(s, '53 hotspots · 18 items · 16 feats · 12 scarabs · 5 endings — everything is in this room.');
+    }
   }
 }
 

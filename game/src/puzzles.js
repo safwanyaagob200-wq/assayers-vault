@@ -1,14 +1,7 @@
-// puzzles.js — the escape itself: state, the interlocking puzzle chain,
-// item use, panel actions, objectives, achievements and the hint ladder.
-//
-// The chain (each step feeds the next, locks open in any order):
-//   drawer → brass key → cabinet → oil + matches → valve → grate → crank
-//   → cage → silver key → strongbox → gear + star chart → clock 7:35 → fuse
-//   → power;  books Ruby/Amber/Jade/Sapphire → gold bar;  furnace melts wax
-//   → dial handle;  scale balances 79 → iron key;  keypad 7935;  dial
-//   Sun/Moon/Star/Comet;  chain padlock;  door.
+// puzzles.js — state, the interlocking escape chain, panel actions,
+// objectives, feats, assay bench, modes and the 3-tier hint ladder.
 
-import { ITEMS, HINTS, JOURNAL_SEED, CLUES } from './story.js';
+import { ITEMS, HINTS, JOURNAL_SEED, CLUES, COUNTS, ASSAY_SAMPLES } from './story.js';
 import { sfx, startFurnaceLoop } from './audio.js';
 import { GEO, inventorySlots } from './room.js';
 
@@ -16,10 +9,12 @@ export const BOOK_ORDER = [1, 2, 3, 4]; // Ruby, Amber, Jade, Sapphire
 export const KEYPAD_CODE = '7935';
 export const DIAL_SEQUENCE = [0, 1, 2, 3]; // Sun, Moon, Star, Comet
 export const CLOCK_TARGET = { hour: 7, minute: 35 };
+export const TIMED_LIMIT = 600; // 10:00 before the furnace cools
 
 export function newGame() {
   return {
     started: false, elapsed: 0, score: 0, hintsUsed: 0,
+    mode: 'story', timedOut: false,
     inventory: [], selected: null,
     flags: {
       drawerOpen: false, cabinetOpen: false, valveOiled: false, valveTurned: false,
@@ -27,6 +22,7 @@ export function newGame() {
       strongboxOpen: false, portraitSeen: false, gearFitted: false, clockSolved: false,
       booksSolved: false, powerOn: false, furnaceLit: false, waxMelted: false,
       goldPlaced: false, scaleSolved: false, dialHandleFitted: false, escaped: false,
+      floorboardOpen: false, rugLifted: false, goldStamped: false,
     },
     locks: { chain: false, keypad: false, dial: false },
     clock: { hour: 12, minute: 0 },
@@ -36,6 +32,9 @@ export function newGame() {
     scaleWeights: 0,
     cageAnim: 0, doorAnim: 0, valveAnim: 0,
     scarabs: new Set(), achievements: new Set(), objectivesDone: new Set(),
+    toolsTaken: new Set(), readClues: new Set(),
+    assayStamped: new Set(), assaySelected: 0, assayMistakes: 0, assayMsg: '',
+    hintIndex: -1, hintTier: 0,
     journal: [...JOURNAL_SEED],
     panel: null, panelButtons: [], hudButtons: [],
     hover: null, mouse: { x: -99, y: -99 },
@@ -111,8 +110,7 @@ export function steamBurst(s, x, y, n = 26) {
 
 function has(s, itemId) { return s.inventory.includes(itemId); }
 
-// Smart use: clicking a thing that needs an item you carry just works,
-// and says so. Selecting the item first also works. Wrong item = feedback.
+// Smart use: carrying the right item just works; selecting it also works.
 function needsItem(s, itemId, lockedText) {
   if (s.selected && s.selected !== itemId) {
     say(s, `The ${ITEMS[s.selected].name} does nothing here.`);
@@ -124,6 +122,27 @@ function needsItem(s, itemId, lockedText) {
   return true;
 }
 
+function readChartClue(s, key, clue) {
+  const fresh = !s.readClues.has(key);
+  s.readClues.add(key);
+  addJournal(s, clue.title, clue.body);
+  if (s.readClues.size >= 4 && !s.objectivesDone.has('chart')) {
+    completeObjective(s, 'chart');
+    achieve(s, 'chartReader', 'Chart Reader');
+  }
+  if (fresh) progress(s);
+  return fresh;
+}
+
+function stampGoldBar(s, cx, cy) {
+  s.flags.goldStamped = true;
+  s.selected = null;
+  sfx.clunk(); sparkle(s, cx, cy, 14);
+  achieve(s, 'hallmark', 'Hallmarked');
+  say(s, 'Thock. Your hallmark bites the gold bar — true metal, truly marked.');
+  progress(s);
+}
+
 export function clickHotspot(s, hs) {
   const f = s.flags;
   const cx = hs.x + hs.w / 2, cy = hs.y + hs.h / 2;
@@ -132,8 +151,11 @@ export function clickHotspot(s, hs) {
     const id = hs.id.slice(7);
     s.scarabs.add(id);
     sfx.scarab(); sparkle(s, cx, cy, 14);
-    say(s, `Golden scarab found! (${s.scarabs.size}/5) It was hiding in plain sight.`);
-    if (s.scarabs.size === 5) achieve(s, 'scarabFive', 'Scarab Collector');
+    say(s, `Golden scarab found! (${s.scarabs.size}/${COUNTS.scarabs}) It was hiding in plain sight.`);
+    if (s.scarabs.size === COUNTS.scarabs) {
+      achieve(s, 'scarabAll', 'Scarab Collector');
+      completeObjective(s, 'scarabs');
+    }
     progress(s);
     return;
   }
@@ -146,12 +168,124 @@ export function clickHotspot(s, hs) {
         f.drawerOpen = true; sfx.drawer();
         completeObjective(s, 'drawer');
         giveItem(s, 'brassKey', cx, cy);
-        setTimeout(() => {}, 0);
         s.pendingNote = { item: 'assayNote', x: cx, y: cy };
       } else if (!has(s, 'assayNote')) {
         giveItem(s, 'assayNote', cx, cy);
-        addJournal(s, 'Assay note', ITEMS.assayNote.lore);
+        addJournal(s, CLUES.assayNote.title, CLUES.assayNote.body);
       } else say(s, 'Ledgers, twine, a stub of pencil. Nothing else.');
+      break;
+    }
+    case 'toolHammer': case 'toolChisel': case 'toolTongs': {
+      const itemId = { toolHammer: 'hammer', toolChisel: 'chisel', toolTongs: 'tongs' }[hs.id];
+      if (!s.toolsTaken.has(itemId)) {
+        s.toolsTaken.add(itemId);
+        addJournal(s, CLUES.toolRack.title, CLUES.toolRack.body);
+        giveItem(s, itemId, cx, cy);
+        if (s.toolsTaken.size === 3) {
+          completeObjective(s, 'tools');
+          achieve(s, 'toolCollector', 'Tool Collector');
+        }
+      } else say(s, `The ${ITEMS[itemId].name.toLowerCase()}’s painted outline. You carry the real thing.`);
+      break;
+    }
+    case 'wallChart': {
+      readChartClue(s, 'chart', CLUES.wallChart);
+      sfx.click();
+      s.panel = { kind: 'note', note: CLUES.wallChart };
+      break;
+    }
+    case 'reagentAcid': case 'reagentFlux': case 'reagentBorax': {
+      const key = hs.id.replace('reagent', '').toLowerCase();
+      const clue = CLUES[hs.id];
+      readChartClue(s, key, clue);
+      sfx.click();
+      say(s, clue.body);
+      break;
+    }
+    case 'assayBench': {
+      if (s.selected === 'assayStamp' && has(s, 'goldBar') && !f.goldStamped) {
+        stampGoldBar(s, cx, cy);
+        break;
+      }
+      s.panel = { kind: 'assay' }; sfx.click();
+      if (!s.assayMsg) {
+        s.assayMsg = 'Six samples. Read the clues, stamp the true name. The wall chart teaches the tests.';
+      }
+      break;
+    }
+    case 'coalScuttle': {
+      addJournal(s, CLUES.coalScuttle.title, CLUES.coalScuttle.body);
+      if (!has(s, 'quartz')) {
+        if (has(s, 'chisel') && (!s.selected || s.selected === 'chisel')) {
+          s.selected = null; sfx.clunk(); sparkle(s, cx, cy - 14, 10);
+          achieve(s, 'quartzFinder', 'Quartz Finder');
+          giveItem(s, 'quartz', cx, cy - 16);
+        } else {
+          say(s, 'Coal, and a lump of white quartz veined bright. A chisel would free it clean.');
+          sfx.click();
+        }
+      } else say(s, 'Coal for the furnace. The quartz already rides in your pocket.');
+      break;
+    }
+    case 'rugCorner': {
+      f.rugLifted = true;
+      addJournal(s, CLUES.rugNote.title, CLUES.rugNote.body);
+      if (!has(s, 'magnifier')) {
+        giveItem(s, 'magnifier', cx, cy);
+      } else say(s, 'Under the rug: a chalk arrow pointing at the portrait. Read the watch closely.');
+      break;
+    }
+    case 'floorboard': {
+      addJournal(s, CLUES.floorboard.title, CLUES.floorboard.body);
+      if (!f.floorboardOpen) {
+        if ((has(s, 'hammer') || has(s, 'chisel')) && (!s.selected || s.selected === 'hammer' || s.selected === 'chisel')) {
+          f.floorboardOpen = true; s.selected = null; sfx.drawer(); sparkle(s, cx, cy, 8);
+          say(s, 'The board lifts. Dust, a button, and chalk on the joist: “Weigh true.”');
+          progress(s);
+        } else {
+          say(s, 'A floorboard lifts on one nail — but not by fingers. A tool would pry it.');
+          sfx.locked();
+        }
+      } else say(s, '“Weigh true,” says the chalk. The house repeats itself.');
+      break;
+    }
+    case 'pipeGauge': {
+      addJournal(s, CLUES.pipeGauge.title, CLUES.pipeGauge.body);
+      sfx.click();
+      say(s, f.valveTurned
+        ? 'The gauge rests low now. Steam spent, grate drained.'
+        : 'The gauge trembles near the red — steam pressure floods the grate.');
+      break;
+    }
+    case 'doorPlate': {
+      addJournal(s, CLUES.doorPlate.title, CLUES.doorPlate.body);
+      sfx.click();
+      say(s, CLUES.doorPlate.body);
+      break;
+    }
+    case 'ledgerStack': {
+      sfx.book();
+      say(s, 'Tonight’s ledger: six samples in, none stamped. The bench waits for your verdicts.');
+      break;
+    }
+    case 'teaCup': {
+      sfx.click();
+      say(s, 'Cold tea, a ring on the ledger. The porter left in a hurry — or locked you in on purpose.');
+      break;
+    }
+    case 'portraitWatch': {
+      f.portraitSeen = true;
+      if (has(s, 'magnifier')) {
+        addJournal(s, CLUES.portraitWatch.title, CLUES.portraitWatch.body);
+        achieve(s, 'keenEye', 'Keen Eye');
+        sfx.click();
+        s.panel = { kind: 'note', note: CLUES.portraitWatch };
+      } else {
+        addJournal(s, CLUES.portrait.title, CLUES.portrait.body);
+        sfx.click();
+        say(s, 'His pocket watch reads 7:35, painted needle-sharp. A magnifier would read the engraving.');
+      }
+      progress(s);
       break;
     }
     case 'cabinet': {
@@ -223,14 +357,20 @@ export function clickHotspot(s, hs) {
           { item: 'starChart', x: cx + 14, y: cy },
         ];
         say(s, 'Inside: a brass gear and a star chart, circled in red ink.');
-        addJournal(s, 'Star chart', ITEMS.starChart.lore);
+        addJournal(s, CLUES.starChart.title, CLUES.starChart.body);
       } else say(s, 'Empty, but for the smell of machine oil.');
       break;
     }
     case 'portrait': {
       f.portraitSeen = true; sfx.click();
-      addJournal(s, CLUES.portrait.title, CLUES.portrait.body);
-      s.panel = { kind: 'note', note: CLUES.portrait };
+      if (has(s, 'magnifier') && (!s.selected || s.selected === 'magnifier')) {
+        addJournal(s, CLUES.portraitWatch.title, CLUES.portraitWatch.body);
+        achieve(s, 'keenEye', 'Keen Eye');
+        s.panel = { kind: 'note', note: CLUES.portraitWatch };
+      } else {
+        addJournal(s, CLUES.portrait.title, CLUES.portrait.body);
+        s.panel = { kind: 'note', note: CLUES.portrait };
+      }
       progress(s);
       break;
     }
@@ -266,6 +406,11 @@ export function clickHotspot(s, hs) {
       break;
     }
     case 'furnace': {
+      if (s.selected === 'tongs' && f.furnaceLit) {
+        s.selected = null; sfx.click();
+        say(s, 'The tongs dip into the coals and come out glowing. Nothing to grip but heat.');
+        break;
+      }
       if (!f.furnaceLit) {
         if (!needsItem(s, 'matches', 'Cold coals, and a block of sealing wax on the crown. It wants a match.')) break;
         f.furnaceLit = true; s.waxTimer = 4; sfx.match();
@@ -274,7 +419,10 @@ export function clickHotspot(s, hs) {
         progress(s);
       } else if (!f.waxMelted) {
         say(s, 'The wax is melting — give it a few heartbeats.');
-      } else say(s, 'The furnace breathes warm. ' + CLUES.furnacePlate.body);
+      } else {
+        addJournal(s, CLUES.furnacePlate.title, CLUES.furnacePlate.body);
+        say(s, 'The furnace breathes warm. ' + CLUES.furnacePlate.body);
+      }
       break;
     }
     case 'window': {
@@ -289,6 +437,10 @@ export function clickHotspot(s, hs) {
       break;
     }
     case 'scale': {
+      if (s.selected === 'assayStamp' && has(s, 'goldBar') && !f.goldStamped) {
+        stampGoldBar(s, cx, cy);
+        break;
+      }
       if (!f.goldPlaced && has(s, 'goldBar') && (!s.selected || s.selected === 'goldBar')) {
         f.goldPlaced = true; s.selected = null; sfx.scale();
         say(s, 'The gold bar settles into the left pan. Now weigh true: 79.');
@@ -325,9 +477,10 @@ export function clickHotspot(s, hs) {
       if (open === 3 && !f.escaped) {
         f.escaped = true; sfx.door();
         completeObjective(s, 'escape');
+        achieve(s, 'vaultBreaker', 'Vault Breaker');
         if (s.hintsUsed === 0) achieve(s, 'noHints', 'Sharp Eye');
         if (s.elapsed < 360) achieve(s, 'swift', 'Swift Assayer');
-        s.score = Math.max(100, 1500 - Math.floor(s.elapsed) - s.hintsUsed * 40 + s.scarabs.size * 120);
+        s.score = computeScore(s);
         say(s, 'The great door swings wide on golden light…');
       } else if (!f.escaped) {
         sfx.locked();
@@ -338,6 +491,13 @@ export function clickHotspot(s, hs) {
     }
     default: sfx.click();
   }
+}
+
+export function computeScore(s) {
+  return Math.max(100,
+    1500 - Math.floor(s.elapsed) - s.hintsUsed * 40
+    + s.scarabs.size * 60 + s.assayStamped.size * 50
+    + s.achievements.size * 25 - (s.timedOut ? 300 : 0));
 }
 
 function clickBook(s, index, cx, cy) {
@@ -377,6 +537,50 @@ export function panelAction(s, id) {
   const f = s.flags;
   if (id === 'close' || id === 'intro:start') { s.panel = null; sfx.click(); return; }
   if (id === 'ending:again') { s.restart = true; return; }
+  if (id.startsWith('mode:')) {
+    s.mode = id.slice(5);
+    sfx.click();
+    return;
+  }
+  if (id === 'timeout:continue') {
+    s.mode = 'story';
+    s.panel = null;
+    sfx.click();
+    say(s, 'The furnace cooled, but the locks still wait. Story mode — finish the escape.');
+    return;
+  }
+
+  if (id.startsWith('assay:select:')) {
+    s.assaySelected = parseInt(id.slice(13), 10);
+    sfx.click();
+    return;
+  }
+  if (id.startsWith('assay:verdict:')) {
+    const verdict = id.slice(14);
+    const sample = ASSAY_SAMPLES[s.assaySelected];
+    if (!sample || s.assayStamped.has(sample.id)) return;
+    if (verdict === sample.answer) {
+      s.assayStamped.add(sample.id);
+      sfx.scale(); sparkle(s, GEO.scale.x + GEO.scale.w / 2, 254, 10);
+      s.assayMsg = `✓ ${sample.name}: ${verdict}. ${sample.why} (${s.assayStamped.size}/${COUNTS.samples})`;
+      progress(s);
+      const next = ASSAY_SAMPLES.findIndex(x => !s.assayStamped.has(x.id));
+      if (next >= 0) s.assaySelected = next;
+      if (s.assayStamped.size === COUNTS.samples) {
+        completeObjective(s, 'assay');
+        achieve(s, 'assayMaster', 'Master Assayer');
+        if (s.assayMistakes === 0) achieve(s, 'flawlessAssay', 'Flawless Bench');
+        s.panel = null;
+        s.pendingItems = [{ item: 'assayStamp', x: GEO.scale.x + GEO.scale.w / 2, y: 254 }];
+        say(s, 'Six samples judged true. The bench drawer opens — the house Assay Stamp is yours.');
+      }
+    } else {
+      s.assayMistakes++;
+      sfx.wrong();
+      s.assayMsg = `✗ Not ${verdict}. Re-read the clues — streak and heft never lie. (mistakes: ${s.assayMistakes})`;
+    }
+    return;
+  }
 
   if (id.startsWith('key:')) {
     const k = id.slice(4);
@@ -463,10 +667,20 @@ export function panelAction(s, id) {
   }
 }
 
+// Three-tier hints: nudge, step, exact answer. No-Hint mode refuses.
 export function useHint(s) {
-  const hint = HINTS.find(h => h.when(s));
+  if (s.mode === 'nohint') {
+    say(s, 'No-Hint mode: the vault keeps its secrets. Your eye is the only hint.');
+    sfx.locked();
+    return;
+  }
+  const idx = HINTS.findIndex(h => h.when(s));
+  const hint = HINTS[idx];
+  s.hintTier = (s.hintIndex === idx) ? Math.min(3, s.hintTier + 1) : 1;
+  s.hintIndex = idx;
   s.hintsUsed++;
-  say(s, 'Hint: ' + hint.text);
+  const text = s.hintTier === 1 ? hint.nudge : s.hintTier === 2 ? hint.text : hint.exact;
+  say(s, `Hint ${s.hintTier}/3: ${text}`);
   sfx.click();
   progress(s);
 }
@@ -475,7 +689,9 @@ export function useHint(s) {
 export function stallPointFor(s) {
   const f = s.flags;
   if (!f.drawerOpen) return { x: 222, y: 300 };
+  if (!s.objectivesDone.has('tools') && !f.cabinetOpen) return { x: 318, y: 196 };
   if (!f.cabinetOpen) return { x: 674, y: 152 };
+  if (!s.objectivesDone.has('chart') && !f.valveTurned) return { x: 615, y: 110 };
   if (!f.valveTurned) return { x: 883, y: 196 };
   if (!f.crankTaken) return { x: 886, y: 362 };
   if (!f.cageDown) return { x: 839, y: 270 };
@@ -485,6 +701,7 @@ export function stallPointFor(s) {
   if (!f.booksSolved) return { x: 83, y: 196 };
   if (!f.powerOn) return { x: 925, y: 207 };
   if (!f.waxMelted) return { x: 412, y: 220 };
+  if (!s.objectivesDone.has('assay') && !f.scaleSolved) return { x: 556, y: 254 };
   if (!f.scaleSolved) return { x: 556, y: 216 };
   if (!s.locks.keypad) return { x: 1207, y: 190 };
   if (!s.locks.dial) return { x: 1052, y: 247 };
@@ -498,11 +715,19 @@ export function update(s, dt) {
   s.toastAge += dt;
   if (s.keypadError > 0) s.keypadError -= dt;
 
+  // timed mode: the furnace cools at 10:00 — score penalty, story continues
+  if (s.mode === 'timed' && s.started && !s.flags.escaped && !s.timedOut
+      && s.elapsed >= TIMED_LIMIT) {
+    s.timedOut = true;
+    s.panel = { kind: 'timeout' };
+    sfx.wrong();
+  }
+
   // pending pickups arrive one at a time so each gets its flight + message
   if (s.pendingNote && !s.flying) {
     const p = s.pendingNote; s.pendingNote = null;
     giveItem(s, p.item, p.x, p.y);
-    addJournal(s, 'Assay note', ITEMS.assayNote.lore);
+    addJournal(s, CLUES.assayNote.title, CLUES.assayNote.body);
   }
   if (s.pendingItems && s.pendingItems.length && !s.flying && !s.panel) {
     const p = s.pendingItems.shift();

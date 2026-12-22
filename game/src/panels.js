@@ -1,21 +1,25 @@
-// panels.js — zoom-in panels over the room: keypad, dial, clock, balance
-// scale, journal, clue notes and the escape result card. Each panel draws
-// itself and registers its buttons for the input router in main.js.
+// panels.js — cover/mode select, keypad, dial, clock, scale, assay bench,
+// journal, notes, timeout and the result card.
 
 import { PAL, rr, grad, glowDot, drawGoldBar, DIAL_SYMBOLS, DIAL_NAMES } from './art.js';
-import { W, H } from './room.js';
-import { OBJECTIVES, ACHIEVEMENTS, endingText, starRating } from './story.js';
+import { W, H, MODE_LABELS } from './room.js';
+import {
+  OBJECTIVES, ACHIEVEMENTS, COUNTS, COUNTS_LINE, ASSAY_SAMPLES,
+  ASSAY_VERDICTS, endingText, starRating,
+} from './story.js';
 
-function frame(ctx, w, h, title) {
-  ctx.fillStyle = 'rgba(5,10,14,0.62)';
+function frame(ctx, w, h, title, dim = 0.62) {
+  ctx.fillStyle = `rgba(5,10,14,${dim})`;
   ctx.fillRect(0, 0, W, H);
   const x = W / 2 - w / 2, y = H / 2 - h / 2;
   ctx.fillStyle = grad(ctx, x, y, w, h, [[0, '#1e343e'], [1, '#12242c']]);
   rr(ctx, x, y, w, h, 14); ctx.fill();
   ctx.strokeStyle = PAL.brass; ctx.lineWidth = 2; rr(ctx, x, y, w, h, 14); ctx.stroke();
-  ctx.fillStyle = PAL.brassLight; ctx.font = 'bold 19px Georgia, serif'; ctx.textAlign = 'center';
-  ctx.fillText(title, W / 2, y + 34);
-  ctx.fillStyle = PAL.brassDark; ctx.fillRect(x + 24, y + 46, w - 48, 1.6);
+  if (title) {
+    ctx.fillStyle = PAL.brassLight; ctx.font = 'bold 19px Georgia, serif'; ctx.textAlign = 'center';
+    ctx.fillText(title, W / 2, y + 34);
+    ctx.fillStyle = PAL.brassDark; ctx.fillRect(x + 24, y + 46, w - 48, 1.6);
+  }
   return { x, y, w, h };
 }
 
@@ -23,7 +27,8 @@ function button(ctx, s, id, x, y, w, h, label, opts = {}) {
   const hov = s.mouse.x >= x && s.mouse.x <= x + w && s.mouse.y >= y && s.mouse.y <= y + h;
   ctx.fillStyle = opts.color || (hov ? '#33565f' : '#23414b');
   rr(ctx, x, y, w, h, 9); ctx.fill();
-  ctx.strokeStyle = opts.border || PAL.brassDark; ctx.lineWidth = 1.4; rr(ctx, x, y, w, h, 9); ctx.stroke();
+  ctx.strokeStyle = opts.border || PAL.brassDark; ctx.lineWidth = opts.borderWidth || 1.4;
+  rr(ctx, x, y, w, h, 9); ctx.stroke();
   ctx.fillStyle = opts.textColor || PAL.cream;
   ctx.font = `bold ${opts.fontSize || 15}px Georgia, serif`; ctx.textAlign = 'center';
   ctx.fillText(label, x + w / 2, y + h / 2 + (opts.fontSize || 15) * 0.36);
@@ -47,6 +52,19 @@ function wrapText(ctx, text, cx, y, maxWidth, lineHeight) {
   return yy;
 }
 
+function wrapTextLeft(ctx, text, x, y, maxWidth, lineHeight) {
+  const words = text.split(' ');
+  let line = '', yy = y;
+  for (const word of words) {
+    const test = line ? line + ' ' + word : word;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      ctx.fillText(line, x, yy); yy += lineHeight; line = word;
+    } else line = test;
+  }
+  if (line) { ctx.fillText(line, x, yy); yy += lineHeight; }
+  return yy;
+}
+
 export function drawPanel(ctx, s, t) {
   s.panelButtons = [];
   if (!s.panel) return;
@@ -55,9 +73,11 @@ export function drawPanel(ctx, s, t) {
   else if (kind === 'dial') drawDial(ctx, s, t);
   else if (kind === 'clock') drawClockPanel(ctx, s, t);
   else if (kind === 'scale') drawScalePanel(ctx, s, t);
+  else if (kind === 'assay') drawAssayPanel(ctx, s, t);
   else if (kind === 'journal') drawJournal(ctx, s, t);
   else if (kind === 'note') drawNote(ctx, s, t);
   else if (kind === 'ending') drawEnding(ctx, s, t);
+  else if (kind === 'timeout') drawTimeout(ctx, s, t);
   else if (kind === 'intro') drawIntro(ctx, s, t);
 }
 
@@ -67,7 +87,6 @@ function drawKeypad(ctx, s, t) {
   ctx.fillStyle = 'rgba(244,234,210,0.85)'; ctx.font = '14px Georgia, serif'; ctx.textAlign = 'center';
   ctx.fillText(s.flags.powerOn ? 'Four digits. The king’s number, then the founder’s minutes.'
                                : 'Dark and silent. It needs power first.', W / 2, f.y + 72);
-  // display
   const dx = W / 2 - 110, dy = f.y + 86;
   ctx.fillStyle = s.flags.powerOn ? '#0d2b26' : '#0a0f13';
   rr(ctx, dx, dy, 220, 48, 8); ctx.fill();
@@ -78,7 +97,6 @@ function drawKeypad(ctx, s, t) {
   ctx.fillStyle = s.keypadError > 0 ? PAL.red : '#7df0c8';
   const shake = s.keypadError > 0 ? Math.sin(t * 40) * 4 : 0;
   ctx.fillText(shown.split('').join(' '), W / 2 + shake, dy + 34);
-  // keys
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'];
   keys.forEach((k, i) => {
     const col = i % 3, row = Math.floor(i / 3);
@@ -95,9 +113,7 @@ function drawDial(ctx, s, t) {
   const f = frame(ctx, 560, 372, '☀ DIAL LOCK — TURN AS THE SKY TURNS');
   closeButton(ctx, s, f);
   const cx = f.x + 168, cy = f.y + 208, r = 104;
-  // progress pips
   ctx.font = '15px Georgia, serif'; ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(244,234,210,0.9)';
   const seq = ['☀ Sun', '☾ Moon', '★ Star', '☄ Comet'];
   seq.forEach((label, i) => {
     const done = s.dialProgress > i || s.locks.dial;
@@ -109,7 +125,6 @@ function drawDial(ctx, s, t) {
     ? 'Rotate the dial so each symbol meets the pointer, then press SET. A wrong symbol resets the sequence.'
     : 'The hub is empty — this dial wants a handle before it will turn.',
     f.x + 428, f.y + 160, 220, 19);
-  // dial face
   ctx.fillStyle = grad(ctx, cx - r, cy - r, r * 2, r * 2, [[0, '#3d5a58'], [1, '#1d3331']]);
   ctx.beginPath(); ctx.arc(cx, cy, r + 10, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = PAL.brass; ctx.lineWidth = 3; ctx.stroke();
@@ -233,71 +248,124 @@ function drawScalePanel(ctx, s, t) {
   });
 }
 
-function drawJournal(ctx, s, t) {
-  const f = frame(ctx, 880, 396, 'ASSAYER’S JOURNAL');
+// Assay bench panel: stamp all six samples to earn the hallmark stamp.
+function drawAssayPanel(ctx, s, t) {
+  const f = frame(ctx, 840, 404, '⚖ THE ASSAY BENCH — SIX SAMPLES, SIX VERDICTS');
   closeButton(ctx, s, f);
-  // left: objectives checklist
-  ctx.textAlign = 'left'; ctx.fillStyle = PAL.brassLight;
-  ctx.font = 'bold 15px Georgia, serif';
-  ctx.fillText('ESCAPE PLAN', f.x + 34, f.y + 78);
-  ctx.font = '14.5px Georgia, serif';
-  OBJECTIVES.forEach((o, i) => {
-    const done = s.objectivesDone.has(o.id);
-    const yy = f.y + 104 + i * 20.5;
-    ctx.fillStyle = done ? PAL.green : 'rgba(244,234,210,0.88)';
-    ctx.fillText(done ? '☑' : '☐', f.x + 34, yy);
-    ctx.fillStyle = done ? 'rgba(160,220,170,0.75)' : PAL.cream;
-    ctx.fillText(o.text, f.x + 58, yy);
+  ctx.fillStyle = 'rgba(244,234,210,0.88)'; ctx.font = '13.5px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText(`Stamped true: ${s.assayStamped.size}/${COUNTS.samples} · mistakes: ${s.assayMistakes}` +
+    (s.inventory.includes('quartz') ? ' · your quartz: glassy, white streak — barren but beautiful' : ''),
+    W / 2, f.y + 70);
+  // sample cards, 3 × 2
+  ASSAY_SAMPLES.forEach((sample, i) => {
+    const col = i % 3, row = Math.floor(i / 3);
+    const bx = f.x + 28 + col * 162, by = f.y + 86 + row * 122;
+    const stamped = s.assayStamped.has(sample.id);
+    const selected = s.assaySelected === i;
+    ctx.fillStyle = stamped ? 'rgba(30,70,48,0.85)' : (selected ? '#2c4a54' : '#1b323c');
+    rr(ctx, bx, by, 152, 112, 10); ctx.fill();
+    ctx.strokeStyle = selected ? PAL.gold : PAL.brassDark;
+    ctx.lineWidth = selected ? 2.6 : 1.4;
+    rr(ctx, bx, by, 152, 112, 10); ctx.stroke();
+    // ore chunk
+    const cx = bx + 76, cy = by + 38;
+    glowDot(ctx, cx, cy, 40, 'rgba(255,226,154,0.8)', stamped ? 0.25 : 0.4);
+    ctx.fillStyle = sample.color;
+    ctx.beginPath();
+    ctx.moveTo(cx - 26, cy + 16); ctx.lineTo(cx - 12, cy - 16); ctx.lineTo(cx + 12, cy - 20);
+    ctx.lineTo(cx + 28, cy + 2); ctx.lineTo(cx + 16, cy + 18); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(60,40,10,0.7)'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.beginPath(); ctx.arc(cx - 8, cy - 8, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = PAL.cream; ctx.font = 'bold 12px Georgia, serif'; ctx.textAlign = 'center';
+    ctx.fillText(sample.name, cx, by + 76);
+    ctx.font = 'bold 13px Georgia, serif';
+    ctx.fillStyle = stamped ? PAL.green : 'rgba(244,234,210,0.55)';
+    ctx.fillText(stamped ? '✓ ' + sample.answer.toUpperCase() : '? UNSTAMPED', cx, by + 96);
+    s.panelButtons.push({ id: 'assay:select:' + i, x: bx, y: by, w: 152, h: 112 });
   });
-  // middle: clues collected
-  ctx.fillStyle = PAL.brassLight; ctx.font = 'bold 15px Georgia, serif';
-  ctx.fillText('CLUES FOUND', f.x + 392, f.y + 78);
-  let yy = f.y + 104;
-  ctx.font = '13.5px Georgia, serif';
-  for (const entry of s.journal.slice(-5)) {
-    ctx.fillStyle = PAL.goldLight; ctx.font = 'bold 13.5px Georgia, serif';
-    ctx.fillText('• ' + entry.title, f.x + 392, yy); yy += 18;
-    ctx.fillStyle = 'rgba(244,234,210,0.85)'; ctx.font = '12.5px Georgia, serif';
-    yy = wrapTextLeft(ctx, entry.body, f.x + 406, yy, 238, 16) + 8;
-    if (yy > f.y + f.h - 60) break;
+  // verdict desk on the right
+  const sample = ASSAY_SAMPLES[s.assaySelected];
+  const rx = f.x + 532, rw = 280;
+  ctx.fillStyle = 'rgba(10,18,24,0.55)'; rr(ctx, rx, f.y + 86, rw, 234, 10); ctx.fill();
+  ctx.strokeStyle = PAL.brassDark; ctx.lineWidth = 1.4; rr(ctx, rx, f.y + 86, rw, 234, 10); ctx.stroke();
+  ctx.fillStyle = PAL.brassLight; ctx.font = 'bold 15px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText(sample.name.toUpperCase(), rx + rw / 2, f.y + 112);
+  ctx.textAlign = 'left'; ctx.font = '13px Georgia, serif';
+  sample.clues.forEach((clue, i) => {
+    ctx.fillStyle = PAL.gold; ctx.fillText('▸', rx + 18, f.y + 140 + i * 22);
+    ctx.fillStyle = 'rgba(244,234,210,0.92)';
+    ctx.fillText(clue, rx + 36, f.y + 140 + i * 22);
+  });
+  if (s.assayStamped.has(sample.id)) {
+    ctx.fillStyle = PAL.green; ctx.font = 'bold 14px Georgia, serif'; ctx.textAlign = 'center';
+    wrapText(ctx, '✓ ' + sample.why, rx + rw / 2, f.y + 248, rw - 36, 19);
+  } else {
+    ASSAY_VERDICTS.forEach((verdict, i) => {
+      const bx = rx + 16 + (i % 2) * 132, by = f.y + 238 + Math.floor(i / 2) * 46;
+      button(ctx, s, 'assay:verdict:' + verdict, bx, by, 124, 38,
+        'Stamp: ' + verdict, { fontSize: 14.5 });
+    });
   }
-  // right: achievements + scarabs
-  ctx.fillStyle = PAL.brassLight; ctx.font = 'bold 15px Georgia, serif';
-  ctx.fillText('ACHIEVEMENTS', f.x + 668, f.y + 78);
-  ACHIEVEMENTS.forEach((a, i) => {
-    const got = s.achievements.has(a.id);
-    const yy2 = f.y + 104 + i * 30;
-    ctx.font = '15px Georgia, serif';
-    ctx.fillStyle = got ? PAL.gold : 'rgba(244,234,210,0.4)';
-    ctx.fillText(got ? '★' : '·', f.x + 668, yy2);
-    ctx.font = 'bold 13.5px Georgia, serif';
-    ctx.fillStyle = got ? PAL.cream : 'rgba(244,234,210,0.45)';
-    ctx.fillText(a.name, f.x + 694, yy2);
-    ctx.font = '11px Georgia, serif'; ctx.fillStyle = 'rgba(244,234,210,0.55)';
-    ctx.fillText(a.how, f.x + 694, yy2 + 14);
-  });
-  ctx.fillStyle = PAL.gold; ctx.font = 'bold 15px Georgia, serif';
-  ctx.fillText(`✦ Golden scarabs: ${s.scarabs.size} / 5`, f.x + 668, f.y + f.h - 24);
+  ctx.fillStyle = 'rgba(244,234,210,0.92)'; ctx.font = '13.5px Georgia, serif'; ctx.textAlign = 'center';
+  wrapText(ctx, s.assayMsg, W / 2, f.y + f.h - 34, f.w - 90, 19);
 }
 
-function wrapTextLeft(ctx, text, x, y, maxWidth, lineHeight) {
-  const words = text.split(' ');
-  let line = '', yy = y;
-  for (const word of words) {
-    const test = line ? line + ' ' + word : word;
-    if (ctx.measureText(test).width > maxWidth && line) {
-      ctx.fillText(line, x, yy); yy += lineHeight; line = word;
-    } else line = test;
+function drawJournal(ctx, s, t) {
+  const f = frame(ctx, 960, 428, 'ASSAYER’S JOURNAL');
+  closeButton(ctx, s, f);
+  ctx.fillStyle = 'rgba(244,234,210,0.8)'; ctx.font = 'bold 12px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText(`${COUNTS_LINE} · mode ${MODE_LABELS[s.mode]} · hints used ${s.hintsUsed}`, W / 2, f.y + 66);
+  // left: objectives checklist (all 18)
+  ctx.textAlign = 'left'; ctx.fillStyle = PAL.brassLight;
+  ctx.font = 'bold 14px Georgia, serif';
+  ctx.fillText(`ESCAPE PLAN · ${s.objectivesDone.size}/${COUNTS.objectives}`, f.x + 30, f.y + 94);
+  ctx.font = '12.5px Georgia, serif';
+  OBJECTIVES.forEach((o, i) => {
+    const done = s.objectivesDone.has(o.id);
+    const yy = f.y + 116 + i * 17;
+    ctx.fillStyle = done ? PAL.green : 'rgba(244,234,210,0.88)';
+    ctx.fillText(done ? '☑' : '☐', f.x + 30, yy);
+    ctx.fillStyle = done ? 'rgba(160,220,170,0.78)' : PAL.cream;
+    ctx.fillText(o.text, f.x + 52, yy);
+  });
+  // middle: clues collected (18 in the room)
+  ctx.fillStyle = PAL.brassLight; ctx.font = 'bold 14px Georgia, serif';
+  ctx.fillText(`CLUES FOUND · ${s.journal.length}/${COUNTS.clues}`, f.x + 356, f.y + 94);
+  let yy = f.y + 116;
+  for (const entry of s.journal.slice(-4)) {
+    ctx.fillStyle = PAL.goldLight; ctx.font = 'bold 12.5px Georgia, serif';
+    ctx.fillText('• ' + entry.title, f.x + 356, yy); yy += 16;
+    ctx.fillStyle = 'rgba(244,234,210,0.85)'; ctx.font = '11.5px Georgia, serif';
+    yy = wrapTextLeft(ctx, entry.body, f.x + 368, yy, 252, 15) + 7;
+    if (yy > f.y + f.h - 70) break;
   }
-  if (line) { ctx.fillText(line, x, yy); yy += lineHeight; }
-  return yy;
+  ctx.fillStyle = PAL.gold; ctx.font = 'bold 13.5px Georgia, serif';
+  ctx.fillText(`✦ Scarabs ${s.scarabs.size}/${COUNTS.scarabs} · ⚖ Assay ${s.assayStamped.size}/${COUNTS.samples}`,
+    f.x + 356, f.y + f.h - 22);
+  // right: 16 feats in two sub-columns
+  ctx.fillStyle = PAL.brassLight; ctx.font = 'bold 14px Georgia, serif';
+  ctx.fillText(`FEATS · ${s.achievements.size}/${COUNTS.feats}`, f.x + 652, f.y + 94);
+  ACHIEVEMENTS.forEach((a, i) => {
+    const col = Math.floor(i / 8), row = i % 8;
+    const fx = f.x + 652 + col * 148;
+    const fy = f.y + 116 + row * 38;
+    const got = s.achievements.has(a.id);
+    ctx.font = '13px Georgia, serif';
+    ctx.fillStyle = got ? PAL.gold : 'rgba(244,234,210,0.4)';
+    ctx.fillText(got ? '★' : '·', fx, fy);
+    ctx.font = 'bold 11.5px Georgia, serif';
+    ctx.fillStyle = got ? PAL.cream : 'rgba(244,234,210,0.48)';
+    ctx.fillText(a.name, fx + 18, fy);
+    ctx.font = '9.5px Georgia, serif'; ctx.fillStyle = 'rgba(244,234,210,0.55)';
+    wrapTextLeft(ctx, a.how, fx + 18, fy + 13, 128, 11.5);
+  });
 }
 
 function drawNote(ctx, s, t) {
   const note = s.panel.note;
   const f = frame(ctx, 560, 300, '' + note.title.toUpperCase());
   closeButton(ctx, s, f);
-  // parchment
   const px = f.x + 40, py = f.y + 70, pw = f.w - 80, ph = 150;
   ctx.fillStyle = grad(ctx, px, py, pw, ph, [[0, '#f0e3c2'], [1, '#dcc794']]);
   rr(ctx, px, py, pw, ph, 6); ctx.fill();
@@ -308,60 +376,92 @@ function drawNote(ctx, s, t) {
   ctx.fillText('Saved to your journal (Journal). Click anywhere to close.', W / 2, f.y + f.h - 22);
 }
 
+// The cover: big title, the counts, the three modes — the room alive behind.
 function drawIntro(ctx, s, t) {
-  const f = frame(ctx, 680, 356, '✦ THE ASSAYER’S VAULT');
-  ctx.fillStyle = PAL.cream; ctx.font = '16px Georgia, serif'; ctx.textAlign = 'center';
+  const f = frame(ctx, 800, 344, '', 0.42);
+  glowDot(ctx, W / 2, f.y + 58, 240, 'rgba(255,205,110,0.85)', 0.35);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = PAL.goldLight; ctx.font = 'bold 43px Georgia, serif';
+  ctx.fillText('✦ THE ASSAYER’S VAULT ✦', W / 2, f.y + 56);
+  ctx.fillStyle = PAL.brassLight; ctx.font = 'italic bold 17px Georgia, serif';
+  ctx.fillText('Escape before the furnace cools — one room, three locks, a clue in plain sight', W / 2, f.y + 84);
+  // counts plaque
+  ctx.fillStyle = 'rgba(10,18,24,0.72)'; rr(ctx, W / 2 - 330, f.y + 98, 660, 52, 10); ctx.fill();
+  ctx.strokeStyle = PAL.gold; ctx.lineWidth = 1.6; rr(ctx, W / 2 - 330, f.y + 98, 660, 52, 10); ctx.stroke();
+  ctx.fillStyle = PAL.cream; ctx.font = 'bold 16.5px Georgia, serif';
+  ctx.fillText('53 HOTSPOTS · 18 ITEMS · 18 OBJECTIVES · 6 ORE SAMPLES', W / 2, f.y + 120);
+  ctx.fillText('16 FEATS · 12 SCARABS · 18 CLUES · 5 ENDINGS · 3 LOCKS', W / 2, f.y + 142);
+  ctx.fillStyle = 'rgba(244,234,210,0.92)'; ctx.font = '14.5px Georgia, serif';
   wrapText(ctx,
-    'The furnace bell rang, the porter turned his key, and the vault door sealed itself ' +
-    'on its three locks: chain, keypad and dial. You are the night assayer of the Meridian ' +
-    'Assay House. Everything you need is already in this room — some of it hidden in plain sight.',
-    W / 2, f.y + 88, 580, 25);
-  const rows = [
-    ['▸', 'Click furniture to search it. Hover shows what things are.'],
-    ['▸', 'Click an inventory item, then click where to use it — or just click the lock; the right tool answers.'],
-    ['Journal', 'Your journal keeps every clue, the escape plan and achievements.'],
-    ['✦', 'Five golden scarabs hide in plain sight. Find them all for the golden exit.'],
+    'Locked in after the furnace bell, you are the night assayer. Chain, keypad and dial ' +
+    'hold the door — everything you need is already in this room.',
+    W / 2, f.y + 174, 680, 20);
+  // mode select
+  const modes = [
+    ['story', 'STORY', 'hints in 3 tiers'],
+    ['timed', 'TIMED 10:00', 'escape before it cools'],
+    ['nohint', 'NO-HINT', 'your eye only'],
   ];
-  rows.forEach(([icon, text], i) => {
-    const yy = f.y + 176 + i * 30;
-    ctx.font = '17px Georgia, serif'; ctx.textAlign = 'left';
-    ctx.fillText(icon, f.x + 70, yy);
-    ctx.fillStyle = 'rgba(244,234,210,0.92)'; ctx.font = '14.5px Georgia, serif';
-    ctx.fillText(text, f.x + 104, yy);
+  modes.forEach(([id, label, sub], i) => {
+    const bx = W / 2 - 300 + i * 208, by = f.y + 210;
+    const active = s.mode === id;
+    button(ctx, s, 'mode:' + id, bx, by, 192, 44, (active ? '✓ ' : '') + label, {
+      fontSize: 16,
+      color: active ? '#1e4630' : undefined,
+      border: active ? PAL.gold : PAL.brassDark,
+      borderWidth: active ? 2.4 : 1.4,
+    });
+    ctx.fillStyle = 'rgba(244,234,210,0.7)'; ctx.font = '11.5px Georgia, serif'; ctx.textAlign = 'center';
+    ctx.fillText(sub, bx + 96, by + 60);
   });
-  button(ctx, s, 'intro:start', W / 2 - 130, f.y + f.h - 62, 260, 46, 'BEGIN THE ESCAPE',
-    { fontSize: 17, color: '#1e4630', border: PAL.gold });
+  button(ctx, s, 'intro:start', W / 2 - 140, f.y + f.h - 58, 280, 46, 'BEGIN THE ESCAPE',
+    { fontSize: 17, color: '#1e4630', border: PAL.gold, borderWidth: 2 });
+}
+
+function drawTimeout(ctx, s, t) {
+  const f = frame(ctx, 560, 300, '⏳ THE FURNACE COOLED');
+  ctx.fillStyle = PAL.cream; ctx.font = '15.5px Georgia, serif'; ctx.textAlign = 'center';
+  wrapText(ctx,
+    'Ten minutes gone and the furnace has gone cold. The locks do not care — ' +
+    'but the score does (−300). Continue in Story mode, or start the night again.',
+    W / 2, f.y + 104, 460, 24);
+  button(ctx, s, 'timeout:continue', W / 2 - 252, f.y + f.h - 72, 240, 48, 'CONTINUE · STORY',
+    { fontSize: 15, color: '#1e4630', border: PAL.gold });
+  button(ctx, s, 'ending:again', W / 2 + 12, f.y + f.h - 72, 240, 48, '↻ RESTART NIGHT',
+    { fontSize: 15 });
 }
 
 function drawEnding(ctx, s, t) {
   const end = endingText(s);
   const stars = starRating(s);
-  const f = frame(ctx, 620, 384, '☾ ' + end.headline);
-  glowDot(ctx, W / 2, f.y + 96, 150, 'rgba(255,214,120,0.8)', 0.4);
-  ctx.font = '34px Georgia, serif'; ctx.textAlign = 'center';
+  const f = frame(ctx, 640, 400, '☾ ' + end.headline);
+  glowDot(ctx, W / 2, f.y + 92, 150, 'rgba(255,214,120,0.8)', 0.4);
+  ctx.font = '32px Georgia, serif'; ctx.textAlign = 'center';
   for (let i = 0; i < 5; i++) {
     ctx.fillStyle = i < stars ? PAL.gold : 'rgba(244,234,210,0.25)';
-    ctx.fillText('★', W / 2 + (i - 2) * 46, f.y + 108);
+    ctx.fillText('★', W / 2 + (i - 2) * 46, f.y + 104);
   }
-  ctx.fillStyle = PAL.cream; ctx.font = '15.5px Georgia, serif';
-  wrapText(ctx, end.body, W / 2, f.y + 142, 500, 23);
+  ctx.fillStyle = PAL.cream; ctx.font = '15px Georgia, serif';
+  wrapText(ctx, end.body, W / 2, f.y + 134, 520, 22);
   const mm = String(Math.floor(s.elapsed / 60)).padStart(2, '0');
   const ss = String(Math.floor(s.elapsed % 60)).padStart(2, '0');
   const stats = [
     ['Time', `${mm}:${ss}`],
+    ['Mode', MODE_LABELS[s.mode] + (s.timedOut ? ' (cooled)' : '')],
     ['? Hints used', String(s.hintsUsed)],
-    ['✦ Scarabs', `${s.scarabs.size} / 5`],
-    ['Achievements', `${s.achievements.size} / ${ACHIEVEMENTS.length}`],
+    ['✦ Scarabs', `${s.scarabs.size} / ${COUNTS.scarabs}`],
+    ['⚖ Assay samples', `${s.assayStamped.size} / ${COUNTS.samples}`],
+    ['★ Feats', `${s.achievements.size} / ${COUNTS.feats}`],
     ['Score', String(s.score)],
   ];
   stats.forEach(([label, value], i) => {
-    const yy = f.y + 196 + i * 27;
-    ctx.font = '14.5px Georgia, serif'; ctx.textAlign = 'left';
+    const yy = f.y + 186 + i * 24;
+    ctx.font = '14px Georgia, serif'; ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(244,234,210,0.8)';
-    ctx.fillText(label, W / 2 - 170, yy);
-    ctx.textAlign = 'right'; ctx.fillStyle = PAL.cream; ctx.font = 'bold 15.5px Georgia, serif';
-    ctx.fillText(value, W / 2 + 170, yy);
+    ctx.fillText(label, W / 2 - 180, yy);
+    ctx.textAlign = 'right'; ctx.fillStyle = PAL.cream; ctx.font = 'bold 15px Georgia, serif';
+    ctx.fillText(value, W / 2 + 180, yy);
   });
-  button(ctx, s, 'ending:again', W / 2 - 120, f.y + f.h - 60, 240, 46, '↻ PLAY AGAIN',
+  button(ctx, s, 'ending:again', W / 2 - 120, f.y + f.h - 56, 240, 44, '↻ PLAY AGAIN',
     { fontSize: 16, color: '#1e4630', border: PAL.gold });
 }

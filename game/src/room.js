@@ -1,15 +1,14 @@
-// room.js — composes the single-frame vault room from art.js pieces,
-// lays out every clickable hotspot, and draws the HUD + inventory bar.
-// One room, one frame: three locks, the portrait clue, keypad, dial and
-// inventory are all visible at once, exactly as the bounty asks.
+// room.js — the single-frame vault room, its 53 hotspots, HUD, inventory.
 
 import {
   PAL, rr, grad, glowDot, drawWall, drawFloor, drawRug, drawBookshelf,
   drawPortrait, drawClock, drawDesk, drawFurnace, drawWindow, drawCabinet,
   drawScaleTable, drawValvePipe, drawGrate, drawCage, drawWinch,
   drawFuseBox, drawVaultDoor, drawScarab, drawItemIcon,
+  drawAssayTray, drawWallChart, drawReagentShelf, drawToolRack,
+  drawCoalScuttle, drawPipeGauge, drawDoorPlate, drawTeaCup,
 } from './art.js';
-import { TITLE, ITEMS, OBJECTIVES } from './story.js';
+import { TITLE, ITEMS, OBJECTIVES, COUNTS } from './story.js';
 
 export const W = 1280, H = 480;
 export const HUD_H = 46, FLOOR_Y = 348, INV_Y = 402;
@@ -19,10 +18,15 @@ export const GEO = {
   portrait:  { x: 176, y: 74, w: 104, h: 128 },
   desk:      { x: 160, y: 262, w: 180, h: 78 },
   clock:     { cx: 322, cy: 112, r: 38 },
+  toolRack:  { x: 286, y: 168, w: 64, h: 54 },
   furnace:   { x: 356, y: 196, w: 112, h: 146 },
+  coal:      { x: 340, y: 302 },
   window:    { x: 492, y: 64, w: 104, h: 150 },
+  wallChart: { x: 598, y: 54, w: 34, h: 124 },
   scale:     { x: 472, y: 272, w: 168, h: 70 },
+  assayTray: { x: 478, y: 240, w: 156 },
   cabinet:   { x: 632, y: 98, w: 84, h: 108 },
+  reagents:  { x: 642, y: 56 },
   cage:      { x: 724, w: 84, h: 108, upY: 80, downY: 214 },
   winch:     { x: 816, y: 238 },
   pipe:      { x: 868, top: HUD_H },
@@ -35,9 +39,16 @@ export const GEO = {
 export const SCARABS = [
   { id: 'shelf',   x: 83,  y: 82,  hint: 'On top of the bookshelf' },
   { id: 'portrait',x: 274, y: 80,  hint: 'On the portrait frame' },
-  { id: 'sill',    x: 592, y: 220, hint: 'On the window sill' },
+  { id: 'clock',   x: 368, y: 72,  hint: 'By the clock rim' },
   { id: 'pipe',    x: 432, y: 112, hint: 'Clinging to the furnace pipe' },
+  { id: 'furnace', x: 368, y: 186, hint: 'On the furnace crown' },
+  { id: 'sill',    x: 592, y: 220, hint: 'On the window sill' },
+  { id: 'cabinet', x: 636, y: 92,  hint: 'On the cabinet corner' },
+  { id: 'cage',    x: 766, y: 70,  hint: 'On the cage chain' },
+  { id: 'desk',    x: 168, y: 252, hint: 'At the desk corner' },
   { id: 'rug',     x: 742, y: 388, hint: 'At the rug’s corner' },
+  { id: 'grate',   x: 930, y: 358, hint: 'At the grate’s edge' },
+  { id: 'door',    x: 966, y: 86,  hint: 'On the vault arch' },
 ];
 
 export function cageY(s) {
@@ -45,16 +56,20 @@ export function cageY(s) {
   return g.upY + (g.downY - g.upY) * s.cageAnim;
 }
 
+// 53 hotspots: 35 props + 6 books + 12 scarabs. Later entries win clicks.
 export function hotspots(s) {
   const g = GEO;
   const hs = [
     { id: 'bookshelf', x: g.bookshelf.x, y: g.bookshelf.y, w: g.bookshelf.w, h: g.bookshelf.h, label: 'Ledger bookshelf' },
     { id: 'portrait', x: g.portrait.x, y: g.portrait.y, w: g.portrait.w, h: g.portrait.h, label: 'Founder’s portrait' },
+    { id: 'deskTop', x: g.desk.x, y: g.desk.y - 24, w: 120, h: 26, label: 'Assayer’s desk' },
     { id: 'drawer', x: g.desk.x + 10, y: g.desk.y + 12, w: 104, h: 52, label: 'Desk drawer' },
     { id: 'strongbox', x: g.desk.x + g.desk.w - 68, y: g.desk.y - 42, w: 60, h: 40, label: 'Desk strongbox' },
-    { id: 'deskTop', x: g.desk.x, y: g.desk.y - 24, w: 120, h: 26, label: 'Assayer’s desk' },
+    { id: 'ledgerStack', x: 176, y: 240, w: 52, h: 22, label: 'Ledger stack' },
+    { id: 'teaCup', x: 224, y: 238, w: 28, h: 26, label: 'Cold tea' },
     { id: 'clock', x: g.clock.cx - 46, y: g.clock.cy - 46, w: 92, h: 100, label: 'Wall clock' },
     { id: 'furnace', x: g.furnace.x, y: g.furnace.y - 44, w: g.furnace.w, h: g.furnace.h + 44, label: 'Furnace' },
+    { id: 'coalScuttle', x: 336, y: 296, w: 44, h: 52, label: 'Coal scuttle' },
     { id: 'window', x: g.window.x - 6, y: g.window.y - 6, w: g.window.w + 12, h: g.window.h + 16, label: 'Barred window' },
     { id: 'scale', x: g.scale.x + 6, y: g.scale.y - 116, w: g.scale.w - 12, h: 124, label: 'Balance scale' },
     { id: 'cabinet', x: g.cabinet.x - 8, y: g.cabinet.y, w: g.cabinet.w + 16, h: g.cabinet.h, label: 'Wall cabinet' },
@@ -63,10 +78,24 @@ export function hotspots(s) {
     { id: 'valve', x: g.pipe.x - 22, y: HUD_H + 118, w: 74, h: 84, label: 'Steam valve' },
     { id: 'grate', x: g.grate.x, y: g.grate.y - 18, w: g.grate.w, h: 36, label: 'Floor grate' },
     { id: 'fuseBox', x: g.fuseBox.x - 6, y: g.fuseBox.y - 6, w: g.fuseBox.w + 12, h: g.fuseBox.h + 22, label: 'Fuse box' },
+    { id: 'door', x: g.door.x, y: g.door.y, w: g.door.w, h: g.door.h, label: 'Vault door' },
     { id: 'dial', x: g.door.x + g.door.w / 2 - 96, y: g.door.y + g.door.h / 2 - 22, w: 124, h: 132, label: 'Dial lock' },
     { id: 'keypad', x: g.door.x + g.door.w - 92, y: g.door.y + g.door.h / 2 - 74, w: 82, h: 140, label: 'Keypad lock' },
     { id: 'padlock', x: g.door.x + 8, y: g.door.y + g.door.h * 0.4, w: 72, h: 110, label: 'Chain padlock' },
-    { id: 'door', x: g.door.x, y: g.door.y, w: g.door.w, h: g.door.h, label: 'Vault door' },
+    // small props above their furniture
+    { id: 'portraitWatch', x: 234, y: 146, w: 30, h: 30, label: 'The painted watch' },
+    { id: 'toolHammer', x: g.toolRack.x + 4,  y: g.toolRack.y + 17, w: 20, h: 37, label: 'Assay hammer' },
+    { id: 'toolChisel', x: g.toolRack.x + 22, y: g.toolRack.y + 17, w: 20, h: 37, label: 'Cold chisel' },
+    { id: 'toolTongs',  x: g.toolRack.x + 40, y: g.toolRack.y + 17, w: 20, h: 37, label: 'Furnace tongs' },
+    { id: 'wallChart', x: g.wallChart.x - 2, y: g.wallChart.y, w: g.wallChart.w + 4, h: g.wallChart.h, label: 'Assay wall chart' },
+    { id: 'reagentAcid',  x: g.reagents.x - 2,      y: g.reagents.y - 4, w: 20, h: 42, label: 'Reagent: acid' },
+    { id: 'reagentFlux',  x: g.reagents.x + 18,     y: g.reagents.y - 4, w: 20, h: 42, label: 'Reagent: flux' },
+    { id: 'reagentBorax', x: g.reagents.x + 38,     y: g.reagents.y - 4, w: 20, h: 42, label: 'Reagent: borax' },
+    { id: 'assayBench', x: g.scale.x, y: 238, w: g.scale.w, h: 34, label: 'Assay bench — 6 samples' },
+    { id: 'pipeGauge', x: 862, y: 262, w: 42, h: 42, label: 'Steam gauge' },
+    { id: 'rugCorner', x: 318, y: 362, w: 64, h: 30, label: 'Rug corner' },
+    { id: 'floorboard', x: 648, y: 354, w: 76, h: 26, label: 'Loose floorboard' },
+    { id: 'doorPlate', x: 906, y: 252, w: 44, h: 30, label: 'Vault door plate' },
   ];
   // individual ledger books on the middle shelf (ruby amber jade sapphire + decoys)
   for (let i = 0; i < 6; i++) {
@@ -85,7 +114,8 @@ export function hotspots(s) {
 }
 
 export function currentObjective(s) {
-  return OBJECTIVES.find(o => !s.objectivesDone.has(o.id)) || OBJECTIVES[OBJECTIVES.length - 1];
+  return OBJECTIVES.find(o => !s.objectivesDone.has(o.id))
+    || { id: 'done', text: 'Escaped — the vault is behind you' };
 }
 
 export function drawRoom(ctx, s, t) {
@@ -93,6 +123,25 @@ export function drawRoom(ctx, s, t) {
   drawWall(ctx, W, HUD_H, FLOOR_Y);
   drawFloor(ctx, W, FLOOR_Y, INV_Y);
   drawRug(ctx, g.rug.cx, g.rug.cy);
+  // loose floorboard over the rug's right edge
+  ctx.save();
+  ctx.translate(686, 367); ctx.rotate(s.flags.floorboardOpen ? -0.06 : 0);
+  ctx.fillStyle = s.flags.floorboardOpen ? '#2c1c10' : '#4a3420';
+  rr(ctx, -38, -9, 76, 18, 3); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1.4; rr(ctx, -38, -9, 76, 18, 3); ctx.stroke();
+  ctx.fillStyle = PAL.steel;
+  ctx.beginPath(); ctx.arc(30, 0, 2.4, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  // folded rug corner, magnifier glinting beneath until taken
+  ctx.fillStyle = PAL.burgundyLight;
+  ctx.beginPath();
+  ctx.moveTo(322, 390); ctx.lineTo(366, 366); ctx.lineTo(380, 390);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = PAL.brassDark; ctx.lineWidth = 1.6; ctx.stroke();
+  if (!s.inventory.includes('magnifier')) {
+    glowDot(ctx, 350, 380, 26, 'rgba(190,225,240,0.9)', 0.45 + 0.15 * Math.sin(t * 3));
+    drawItemIcon(ctx, 'magnifier', 350, 380, 22);
+  }
 
   // hanging lamp, swaying gently
   const sway = Math.sin(t * 0.7) * 6;
@@ -110,22 +159,31 @@ export function drawRoom(ctx, s, t) {
   drawPortrait(ctx, g.portrait.x, g.portrait.y, g.portrait.w, g.portrait.h, s.flags.portraitSeen);
   drawClock(ctx, g.clock.cx, g.clock.cy, g.clock.r, s.clock.hour, s.clock.minute,
     s.flags.gearFitted, s.flags.clockSolved, t);
+  drawToolRack(ctx, g.toolRack.x, g.toolRack.y, g.toolRack.w, g.toolRack.h, s.toolsTaken);
   drawCabinet(ctx, g.cabinet.x, g.cabinet.y, g.cabinet.w, g.cabinet.h, s.flags.cabinetOpen);
+  drawReagentShelf(ctx, g.reagents.x, g.reagents.y, s.readClues);
+  drawWallChart(ctx, g.wallChart.x, g.wallChart.y, g.wallChart.w, g.wallChart.h);
   drawFurnace(ctx, g.furnace.x, g.furnace.y, g.furnace.w, g.furnace.h,
     s.flags.furnaceLit, s.flags.waxMelted ? 'gone' : (s.flags.furnaceLit ? 'melting' : 'solid'), t);
+  drawCoalScuttle(ctx, g.coal.x, g.coal.y, s.inventory.includes('quartz'));
   drawDesk(ctx, g.desk.x, g.desk.y, g.desk.w, g.desk.h,
     s.flags.drawerOpen, s.flags.strongboxOpen, true, t);
+  drawTeaCup(ctx, 238, 252);
   const tilt = s.flags.scaleSolved ? 0
     : Math.max(-0.16, Math.min(0.16, (s.scaleWeights - 79) * 0.004)) * (s.flags.goldPlaced ? 1 : 0.35);
   drawScaleTable(ctx, g.scale.x, g.scale.y, g.scale.w, g.scale.h, tilt,
     s.flags.goldPlaced, s.scaleWeights, s.flags.scaleSolved);
+  drawAssayTray(ctx, g.assayTray.x, g.assayTray.y, g.assayTray.w,
+    s.assayStamped.size, COUNTS.samples);
   drawValvePipe(ctx, g.pipe.x, g.pipe.top, FLOOR_Y, s.flags.valveOiled, s.flags.valveTurned, s.valveAnim);
+  drawPipeGauge(ctx, 883, 282, s.flags.valveTurned);
   drawGrate(ctx, g.grate.x, g.grate.y, g.grate.w, s.flags.valveTurned,
     s.flags.valveTurned && !s.flags.crankTaken, t);
   drawCage(ctx, g.cage.x, cageY(s), g.cage.w, g.cage.h, s.flags.cageDown,
     s.flags.cageDown && !s.flags.silverTaken, t);
   drawWinch(ctx, g.winch.x, g.winch.y, s.flags.crankFitted);
   drawFuseBox(ctx, g.fuseBox.x, g.fuseBox.y, g.fuseBox.w, g.fuseBox.h, s.flags.powerOn);
+  drawDoorPlate(ctx, 906, 252);
   drawVaultDoor(ctx, g.door.x, g.door.y, g.door.w, g.door.h, s.locks,
     s.dialAngle, s.flags.dialHandleFitted, s.doorAnim, s.flags.powerOn, t);
 
@@ -139,7 +197,7 @@ export function drawRoom(ctx, s, t) {
   }
   ctx.globalAlpha = 1;
 
-  // particles: steam, sparks, pickup sparkles
+  // particles: steam, sparks, pickup sparkles (round sparks, never squares)
   for (const p of s.particles) {
     const life = 1 - p.age / p.ttl;
     if (p.kind === 'steam') {
@@ -151,7 +209,11 @@ export function drawRoom(ctx, s, t) {
     } else {
       ctx.fillStyle = `rgba(255,226,154,${life})`;
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.age * 4);
-      ctx.fillRect(-3, -1, 6, 2); ctx.fillRect(-1, -3, 2, 6); ctx.restore();
+      ctx.beginPath();
+      ctx.moveTo(0, -5); ctx.quadraticCurveTo(1.2, -1.2, 5, 0);
+      ctx.quadraticCurveTo(1.2, 1.2, 0, 5); ctx.quadraticCurveTo(-1.2, 1.2, -5, 0);
+      ctx.quadraticCurveTo(-1.2, -1.2, 0, -5);
+      ctx.fill(); ctx.restore();
     }
   }
 
@@ -188,43 +250,56 @@ export function drawRoom(ctx, s, t) {
   ctx.fillStyle = vg; ctx.fillRect(0, HUD_H, W, INV_Y - HUD_H);
 }
 
+export const MODE_LABELS = { story: 'STORY', timed: 'TIMED 10:00', nohint: 'NO-HINT' };
+
 export function drawHUD(ctx, s, t) {
   ctx.fillStyle = grad(ctx, 0, 0, W, HUD_H, [[0, '#1d3038'], [1, '#12222a']]);
   ctx.fillRect(0, 0, W, HUD_H);
   ctx.fillStyle = PAL.brassDark; ctx.fillRect(0, HUD_H - 2, W, 2);
-  // title plaque
-  ctx.fillStyle = PAL.brassLight; ctx.font = 'bold 19px Georgia, serif'; ctx.textAlign = 'left';
-  ctx.fillText('✦ ' + TITLE, 16, 30);
-  // objective
+  // title plaque + mode/counts line, so the volume is always on screen
+  ctx.fillStyle = PAL.brassLight; ctx.font = 'bold 18px Georgia, serif'; ctx.textAlign = 'left';
+  ctx.fillText('✦ ' + TITLE, 16, 24);
+  ctx.fillStyle = 'rgba(244,234,210,0.72)'; ctx.font = 'bold 10.5px Georgia, serif';
+  ctx.fillText(`${MODE_LABELS[s.mode]} · ${COUNTS.hotspots} hotspots · ${COUNTS.items} items · ` +
+    `${COUNTS.feats} feats · ${COUNTS.endings} endings`, 16, 40);
+  // objective + progress
   const obj = currentObjective(s);
-  ctx.fillStyle = 'rgba(244,234,210,0.92)'; ctx.font = '15px Georgia, serif'; ctx.textAlign = 'center';
-  ctx.fillText('▸ ' + obj.text, W / 2 + 30, 29);
-  // timer + scarabs
-  const mm = String(Math.floor(s.elapsed / 60)).padStart(2, '0');
-  const ss = String(Math.floor(s.elapsed % 60)).padStart(2, '0');
-  ctx.textAlign = 'right'; ctx.fillStyle = PAL.cream; ctx.font = 'bold 16px Georgia, serif';
-  ctx.fillText(`${mm}:${ss}`, 1012, 29);
-  ctx.fillStyle = PAL.gold; ctx.fillText(`✦ ${s.scarabs.size}/5`, 1078, 29);
+  ctx.fillStyle = 'rgba(244,234,210,0.95)'; ctx.font = '15px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText('▸ ' + obj.text, W / 2 + 36, 24);
+  ctx.fillStyle = 'rgba(244,234,210,0.65)'; ctx.font = '10.5px Georgia, serif';
+  ctx.fillText(`objective ${Math.min(s.objectivesDone.size + 1, COUNTS.objectives)}/${COUNTS.objectives}` +
+    ` · assay ${s.assayStamped.size}/${COUNTS.samples}` +
+    ` · locks ${[s.locks.chain, s.locks.keypad, s.locks.dial].filter(Boolean).length}/3`,
+    W / 2 + 36, 40);
+  // timer (countdown in timed mode) + scarabs + feats
+  const shown = s.mode === 'timed' ? Math.max(0, 600 - s.elapsed) : s.elapsed;
+  const mm = String(Math.floor(shown / 60)).padStart(2, '0');
+  const ss = String(Math.floor(shown % 60)).padStart(2, '0');
+  ctx.textAlign = 'right'; ctx.font = 'bold 15px Georgia, serif';
+  ctx.fillStyle = (s.mode === 'timed' && shown < 60) ? PAL.red : PAL.cream;
+  ctx.fillText(`${s.mode === 'timed' ? '⏳' : ''}${mm}:${ss}`, 930, 29);
+  ctx.fillStyle = PAL.gold; ctx.fillText(`✦ ${s.scarabs.size}/${COUNTS.scarabs}`, 992, 29);
+  ctx.fillStyle = PAL.brassLight; ctx.fillText(`★ ${s.achievements.size}/${COUNTS.feats}`, 1088, 29);
   // buttons
   s.hudButtons = [
-    { id: 'hint', x: 1092, y: 8, w: 58, h: 30, label: '? Hint' },
-    { id: 'journal', x: 1156, y: 8, w: 72, h: 30, label: 'Journal' },
-    { id: 'sound', x: 1234, y: 8, w: 38, h: 30, label: s.muted ? '✕♪' : '♪' },
+    { id: 'hint', x: 1096, y: 8, w: 52, h: 30, label: s.mode === 'nohint' ? '? —' : '? Hint' },
+    { id: 'journal', x: 1152, y: 8, w: 66, h: 30, label: 'Journal' },
+    { id: 'sound', x: 1222, y: 8, w: 46, h: 30, label: s.muted ? '✕♪' : '♪' },
   ];
   for (const b of s.hudButtons) {
     const hov = s.mouse.x >= b.x && s.mouse.x <= b.x + b.w && s.mouse.y >= b.y && s.mouse.y <= b.y + b.h;
     ctx.fillStyle = hov ? '#2c4a54' : '#1b323c';
     rr(ctx, b.x, b.y, b.w, b.h, 8); ctx.fill();
     ctx.strokeStyle = PAL.brassDark; ctx.lineWidth = 1.2; rr(ctx, b.x, b.y, b.w, b.h, 8); ctx.stroke();
-    ctx.fillStyle = PAL.cream; ctx.font = 'bold 13px Georgia, serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = PAL.cream; ctx.font = 'bold 12.5px Georgia, serif'; ctx.textAlign = 'center';
     ctx.fillText(b.label, b.x + b.w / 2, b.y + 20);
   }
 }
 
 export function inventorySlots(s) {
   const slots = [];
-  const slotW = 86, gap = 6, startX = 118;
-  for (let i = 0; i < 12; i++) {
+  const slotW = 58, gap = 4, startX = 112;
+  for (let i = 0; i < COUNTS.items; i++) {
     slots.push({ index: i, x: startX + i * (slotW + gap), y: INV_Y + 8, w: slotW, h: 62 });
   }
   return slots;
@@ -234,26 +309,27 @@ export function drawInventory(ctx, s, t) {
   ctx.fillStyle = grad(ctx, 0, INV_Y, W, H - INV_Y, [[0, '#16262e'], [1, '#0d1a20']]);
   ctx.fillRect(0, INV_Y, W, H - INV_Y);
   ctx.fillStyle = PAL.brassDark; ctx.fillRect(0, INV_Y, W, 2);
-  ctx.fillStyle = PAL.brassLight; ctx.font = 'bold 13px Georgia, serif'; ctx.textAlign = 'left';
-  ctx.fillText('▸', 16, INV_Y + 30);
-  ctx.fillText('INVENTORY', 16, INV_Y + 34);
-  ctx.fillStyle = 'rgba(244,234,210,0.6)'; ctx.font = '10px Georgia, serif';
-  ctx.fillText('click an item,', 16, INV_Y + 50);
-  ctx.fillText('then use it', 16, INV_Y + 63);
+  ctx.fillStyle = PAL.brassLight; ctx.font = 'bold 12.5px Georgia, serif'; ctx.textAlign = 'left';
+  ctx.fillText('INVENTORY', 14, INV_Y + 26);
+  ctx.fillStyle = 'rgba(244,234,210,0.75)'; ctx.font = 'bold 11px Georgia, serif';
+  ctx.fillText(`${s.inventory.length}/${COUNTS.items} items`, 14, INV_Y + 42);
+  ctx.fillStyle = 'rgba(244,234,210,0.55)'; ctx.font = '9.5px Georgia, serif';
+  ctx.fillText('click an item,', 14, INV_Y + 56);
+  ctx.fillText('then use it', 14, INV_Y + 68);
 
   const slots = inventorySlots(s);
   slots.forEach((slot, i) => {
     const itemId = s.inventory[i];
     const selected = itemId && s.selected === itemId;
     ctx.fillStyle = selected ? '#2c4a3a' : 'rgba(255,255,255,0.045)';
-    rr(ctx, slot.x, slot.y, slot.w, slot.h, 8); ctx.fill();
+    rr(ctx, slot.x, slot.y, slot.w, slot.h, 7); ctx.fill();
     ctx.strokeStyle = selected ? PAL.green : 'rgba(201,151,63,0.4)';
-    ctx.lineWidth = selected ? 2.4 : 1.2;
-    rr(ctx, slot.x, slot.y, slot.w, slot.h, 8); ctx.stroke();
+    ctx.lineWidth = selected ? 2.4 : 1.1;
+    rr(ctx, slot.x, slot.y, slot.w, slot.h, 7); ctx.stroke();
     if (itemId) {
-      drawItemIcon(ctx, itemId, slot.x + slot.w / 2, slot.y + 24, 34);
-      ctx.fillStyle = PAL.cream; ctx.font = 'bold 10.5px Georgia, serif'; ctx.textAlign = 'center';
-      ctx.fillText(ITEMS[itemId].name, slot.x + slot.w / 2, slot.y + 56);
+      drawItemIcon(ctx, itemId, slot.x + slot.w / 2, slot.y + 23, 30);
+      ctx.fillStyle = PAL.cream; ctx.font = 'bold 9px Georgia, serif'; ctx.textAlign = 'center';
+      ctx.fillText(ITEMS[itemId].short, slot.x + slot.w / 2, slot.y + 54);
     }
   });
 
@@ -265,7 +341,7 @@ export function drawInventory(ctx, s, t) {
     const x = f.fromX + (f.toX - f.fromX) * ease;
     const y = f.fromY + (f.toY - f.fromY) * ease - Math.sin(k * Math.PI) * 60;
     glowDot(ctx, x, y, 40, 'rgba(255,226,154,0.9)', 0.7);
-    drawItemIcon(ctx, f.itemId, x, y, 44 - 10 * k);
+    drawItemIcon(ctx, f.itemId, x, y, 40 - 10 * k);
   }
 
   // message pill above the inventory bar
@@ -273,7 +349,7 @@ export function drawInventory(ctx, s, t) {
     const alpha = s.messageAge > 5 ? 6 - s.messageAge : 1;
     ctx.save(); ctx.globalAlpha = alpha;
     ctx.font = '15px Georgia, serif';
-    const tw = Math.min(980, ctx.measureText(s.message).width + 44);
+    const tw = Math.min(1040, ctx.measureText(s.message).width + 44);
     const mx = W / 2 - tw / 2, my = INV_Y - 42;
     ctx.fillStyle = 'rgba(10,18,24,0.93)'; rr(ctx, mx, my, tw, 34, 17); ctx.fill();
     ctx.strokeStyle = PAL.brass; ctx.lineWidth = 1.4; rr(ctx, mx, my, tw, 34, 17); ctx.stroke();
@@ -290,7 +366,7 @@ export function drawInventory(ctx, s, t) {
     ctx.fillStyle = 'rgba(24,36,28,0.95)'; rr(ctx, tx, ty, tw, 54, 10); ctx.fill();
     ctx.strokeStyle = PAL.gold; ctx.lineWidth = 1.6; rr(ctx, tx, ty, tw, 54, 10); ctx.stroke();
     ctx.fillStyle = PAL.goldLight; ctx.font = 'bold 12px Georgia, serif'; ctx.textAlign = 'left';
-    ctx.fillText('★ ACHIEVEMENT', tx + 16, ty + 21);
+    ctx.fillText('★ FEAT UNLOCKED', tx + 16, ty + 21);
     ctx.fillStyle = PAL.cream; ctx.font = 'bold 16px Georgia, serif';
     ctx.fillText(s.toast, tx + 16, ty + 42);
     ctx.restore();

@@ -1,6 +1,4 @@
-// art.js — the vault's look: deep teal walls, warm brass, burgundy rug,
-// moonlight through bars and furnace glow. Pure canvas vector drawing,
-// no image files. Every furniture piece is a function the room composes.
+// art.js — pure canvas vector drawing, no image files.
 
 export const PAL = {
   wallTop: '#16323a', wallBot: '#0d2229', wallPanel: '#1b3d47',
@@ -739,6 +737,156 @@ export function drawVaultDoor(ctx, x, y, w, h, locks, dialAngle, dialHandleFitte
   });
 }
 
+// ---- V2 furniture: bench tray, reagents, chart, tools, scuttle, gauge.
+
+export function drawAssayTray(ctx, x, y, w, stamped, total) {
+  // sample tray across the front of the assay bench, six ore chunks in a row
+  ctx.fillStyle = grad(ctx, x, y, w, 26, [[0, '#3a2c1c'], [1, '#241a10']]);
+  rr(ctx, x, y, w, 26, 4); ctx.fill();
+  ctx.strokeStyle = PAL.brassDark; ctx.lineWidth = 1.4; rr(ctx, x, y, w, 26, 4); ctx.stroke();
+  const cols = ['#f2c94c', '#c9b458', '#dfe6ec', '#c96f4a', '#ffe29a', '#a89a4e'];
+  cols.forEach((c, i) => {
+    const cx = x + 18 + i * ((w - 36) / 5);
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.moveTo(cx - 9, y + 19); ctx.lineTo(cx - 4, y + 7); ctx.lineTo(cx + 5, y + 5);
+    ctx.lineTo(cx + 10, y + 14); ctx.lineTo(cx + 6, y + 20); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath(); ctx.arc(cx - 2, y + 10, 2.2, 0, Math.PI * 2); ctx.fill();
+    if (i < stamped) {
+      ctx.fillStyle = PAL.green; ctx.font = 'bold 11px Georgia, serif'; ctx.textAlign = 'center';
+      ctx.fillText('✓', cx, y + 2);
+    }
+  });
+  ctx.fillStyle = PAL.brassLight; ctx.font = 'bold 9.5px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText(`ASSAY BENCH · 6 SAMPLES · ${stamped}/${total} STAMPED`, x + w / 2, y + 38);
+}
+
+export function drawWallChart(ctx, x, y, w, h) {
+  // narrow parchment banner between window and cabinet: KNOW YOUR METALS
+  shadow(ctx, x + w / 2, y + h + 5, w, 8, 0.22);
+  ctx.fillStyle = grad(ctx, x, y, w, h, [[0, '#e8dcc0'], [1, '#cbbd97']]);
+  rr(ctx, x, y, w, h, 3); ctx.fill();
+  ctx.strokeStyle = PAL.woodDark; ctx.lineWidth = 2.2; rr(ctx, x, y, w, h, 3); ctx.stroke();
+  ctx.fillStyle = PAL.woodDark; ctx.fillRect(x - 2, y - 4, w + 4, 5);
+  ctx.fillStyle = PAL.burgundy; ctx.font = 'bold 7.5px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText('KNOW', x + w / 2, y + 13);
+  ctx.fillText('YOUR', x + w / 2, y + 22);
+  ctx.fillText('METALS', x + w / 2, y + 31);
+  const rows = [['Au', '#c99327'], ['FeS₂', '#8a7a3a'], ['Ag', '#7d8b96'], ['Cu', '#b25a38']];
+  rows.forEach(([sym, c], i) => {
+    const ry = y + 46 + i * 21;
+    ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x + w / 2, ry, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,60,5,0.6)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = PAL.ink; ctx.font = 'bold 8.5px Georgia, serif';
+    ctx.fillText(sym, x + w / 2, ry + 17);
+  });
+}
+
+export function drawReagentShelf(ctx, x, y, readSet) {
+  // three reagent bottles on a shelf: acid, flux, borax
+  ctx.fillStyle = PAL.woodLight; ctx.fillRect(x - 4, y + 30, 64, 5);
+  ctx.fillStyle = PAL.woodDark; ctx.fillRect(x - 4, y + 35, 64, 3);
+  const bottles = [
+    ['acid', '#7dd87d', 'ACID'], ['flux', '#e8a33d', 'FLUX'], ['borax', '#9ad0e8', 'BORAX'],
+  ];
+  bottles.forEach(([id, c, label], i) => {
+    const bx = x + i * 20;
+    ctx.fillStyle = 'rgba(190,220,228,0.35)'; rr(ctx, bx, y + 4, 16, 27, 3); ctx.fill();
+    ctx.fillStyle = c; rr(ctx, bx + 2, y + 13, 12, 16, 2); ctx.fill();
+    ctx.fillStyle = PAL.woodDark; ctx.fillRect(bx + 4, y, 8, 5);
+    ctx.fillStyle = PAL.paper; ctx.fillRect(bx + 2, y + 17, 12, 8);
+    ctx.fillStyle = PAL.ink; ctx.font = 'bold 4.6px Georgia, serif'; ctx.textAlign = 'center';
+    ctx.fillText(label, bx + 8, y + 23);
+    if (readSet && readSet.has(id)) {
+      ctx.fillStyle = PAL.green; ctx.font = 'bold 10px Georgia, serif';
+      ctx.fillText('✓', bx + 8, y - 3);
+    }
+  });
+}
+
+export function drawToolRack(ctx, x, y, w, h, taken) {
+  shadow(ctx, x + w / 2, y + h + 5, w, 9, 0.22);
+  ctx.fillStyle = grad(ctx, x, y, w, h, [[0, '#4a3620'], [1, '#2e2012']]);
+  rr(ctx, x, y, w, h, 4); ctx.fill();
+  ctx.strokeStyle = PAL.brassDark; ctx.lineWidth = 1.6; rr(ctx, x, y, w, h, 4); ctx.stroke();
+  ctx.fillStyle = PAL.brassLight; ctx.font = 'bold 8.5px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText('TOOLS', x + w / 2, y + 12);
+  // painted outlines where tools hang; the tool itself if not yet taken
+  const slots = ['hammer', 'chisel', 'tongs'];
+  slots.forEach((id, i) => {
+    const cx = x + 14 + i * ((w - 28) / 2);
+    ctx.strokeStyle = 'rgba(244,234,210,0.28)'; ctx.lineWidth = 1.4;
+    ctx.setLineDash([3, 3]); rr(ctx, cx - 10, y + 17, 20, h - 24, 4); ctx.stroke();
+    ctx.setLineDash([]);
+    if (!taken.has(id)) drawItemIcon(ctx, id, cx, y + h / 2 + 4, 30);
+  });
+}
+
+export function drawCoalScuttle(ctx, x, y, quartzTaken) {
+  shadow(ctx, x + 18, y + 44, 44, 9);
+  ctx.fillStyle = grad(ctx, x, y, 36, 42, [[0, PAL.iron], [1, PAL.ironDark]]);
+  ctx.beginPath();
+  ctx.moveTo(x + 2, y + 10); ctx.lineTo(x + 34, y + 10);
+  ctx.lineTo(x + 29, y + 42); ctx.lineTo(x + 7, y + 42); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = PAL.steel; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(x + 18, y + 10, 15, Math.PI, 0); ctx.stroke();
+  // coal lumps, one white quartz veined bright until cracked out
+  const lumps = [[9, 8], [18, 4], [27, 8], [13, 12], [23, 12]];
+  lumps.forEach(([ox, oy], i) => {
+    ctx.fillStyle = (!quartzTaken && i === 1) ? '#eef2f0' : '#181c20';
+    ctx.beginPath();
+    ctx.moveTo(x + ox - 6, y + oy + 4); ctx.lineTo(x + ox - 2, y + oy - 4);
+    ctx.lineTo(x + ox + 5, y + oy - 2); ctx.lineTo(x + ox + 6, y + oy + 5);
+    ctx.closePath(); ctx.fill();
+    if (!quartzTaken && i === 1) {
+      ctx.strokeStyle = 'rgba(201,151,63,0.9)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(x + ox - 3, y + oy + 3); ctx.lineTo(x + ox + 2, y + oy - 3); ctx.stroke();
+    }
+  });
+  ctx.fillStyle = PAL.cream; ctx.font = 'bold 8px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText('COAL', x + 18, y + 34);
+}
+
+export function drawPipeGauge(ctx, cx, cy, drained) {
+  ctx.fillStyle = PAL.cream; ctx.beginPath(); ctx.arc(cx, cy, 13, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = PAL.brassDark; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.strokeStyle = 'rgba(226,84,74,0.8)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(cx, cy, 10, -0.9, 0.5); ctx.stroke();
+  const needle = drained ? 2.2 : -0.35;
+  ctx.strokeStyle = PAL.red; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + Math.cos(needle) * 9, cy + Math.sin(needle) * 9); ctx.stroke();
+  ctx.fillStyle = PAL.ink; ctx.beginPath(); ctx.arc(cx, cy, 2.4, 0, Math.PI * 2); ctx.fill();
+}
+
+export function drawDoorPlate(ctx, x, y) {
+  ctx.fillStyle = grad(ctx, x, y, 44, 30, [[0, PAL.brass], [1, PAL.brassDark]]);
+  rr(ctx, x, y, 44, 30, 3); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,60,5,0.8)'; ctx.lineWidth = 1.2; rr(ctx, x, y, 44, 30, 3); ctx.stroke();
+  ctx.fillStyle = '#3a2c08'; ctx.font = 'bold 8.5px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText('3 LOCKS', x + 22, y + 13);
+  ctx.font = '7px Georgia, serif';
+  ctx.fillText('EST. 1911', x + 22, y + 24);
+}
+
+export function drawTeaCup(ctx, cx, cy) {
+  ctx.fillStyle = PAL.paper;
+  ctx.beginPath(); ctx.ellipse(cx, cy + 5, 11, 3, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(cx - 8, cy - 5); ctx.lineTo(cx + 8, cy - 5);
+  ctx.quadraticCurveTo(cx + 6, cy + 5, cx, cy + 5);
+  ctx.quadraticCurveTo(cx - 6, cy + 5, cx - 8, cy - 5);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#5a3a1e';
+  ctx.beginPath(); ctx.ellipse(cx, cy - 5, 8, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = PAL.paper; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx + 10, cy, 4, -1.2, 1.2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(230,240,245,0.55)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(cx - 2, cy - 9);
+  ctx.quadraticCurveTo(cx + 2, cy - 14, cx - 2, cy - 19); ctx.stroke();
+}
+
 export function drawItemIcon(ctx, id, cx, cy, size) {
   ctx.save(); ctx.translate(cx, cy);
   const s = size;
@@ -815,6 +963,71 @@ export function drawItemIcon(ctx, id, cx, cy, size) {
       ctx.beginPath(); ctx.moveTo(-s * 0.3, s * 0.3); ctx.lineTo(s * 0.22, -s * 0.22); ctx.stroke();
       ctx.fillStyle = PAL.woodLight; ctx.beginPath(); ctx.arc(s * 0.3, -s * 0.3, s * 0.17, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = PAL.brass; ctx.beginPath(); ctx.arc(-s * 0.34, s * 0.34, s * 0.15, 0, Math.PI * 2); ctx.fill();
+      break;
+    }
+    case 'hammer': {
+      ctx.strokeStyle = PAL.woodLight; ctx.lineWidth = s * 0.14; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-s * 0.3, s * 0.42); ctx.lineTo(s * 0.16, -s * 0.12); ctx.stroke();
+      ctx.fillStyle = PAL.iron;
+      ctx.save(); ctx.translate(s * 0.22, -s * 0.2); ctx.rotate(0.85);
+      rr(ctx, -s * 0.34, -s * 0.13, s * 0.68, s * 0.26, 3); ctx.fill();
+      ctx.fillStyle = PAL.steel; ctx.fillRect(-s * 0.34, -s * 0.13, s * 0.12, s * 0.26);
+      ctx.fillRect(s * 0.22, -s * 0.13, s * 0.12, s * 0.26);
+      ctx.restore();
+      break;
+    }
+    case 'chisel': {
+      ctx.strokeStyle = '#c8d2da'; ctx.lineWidth = s * 0.15; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-s * 0.34, s * 0.4); ctx.lineTo(s * 0.3, -s * 0.3); ctx.stroke();
+      ctx.fillStyle = PAL.steel;
+      ctx.save(); ctx.translate(s * 0.36, -s * 0.36); ctx.rotate(-0.78);
+      ctx.beginPath(); ctx.moveTo(-s * 0.1, -s * 0.14); ctx.lineTo(s * 0.16, 0);
+      ctx.lineTo(-s * 0.1, s * 0.14); ctx.closePath(); ctx.fill(); ctx.restore();
+      ctx.fillStyle = PAL.woodDark;
+      ctx.beginPath(); ctx.arc(-s * 0.38, s * 0.44, s * 0.11, 0, Math.PI * 2); ctx.fill();
+      break;
+    }
+    case 'tongs': {
+      ctx.strokeStyle = '#9aa7b1'; ctx.lineWidth = s * 0.09; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-s * 0.36, s * 0.44); ctx.lineTo(s * 0.3, -s * 0.34); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-s * 0.14, s * 0.46); ctx.lineTo(s * 0.42, -s * 0.2); ctx.stroke();
+      ctx.fillStyle = PAL.brass; ctx.beginPath(); ctx.arc(s * 0.02, s * 0.02, s * 0.09, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = PAL.ironDark; ctx.lineWidth = s * 0.11;
+      ctx.beginPath(); ctx.moveTo(s * 0.3, -s * 0.34); ctx.lineTo(s * 0.44, -s * 0.46); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s * 0.42, -s * 0.2); ctx.lineTo(s * 0.52, -s * 0.3); ctx.stroke();
+      break;
+    }
+    case 'magnifier': {
+      ctx.strokeStyle = PAL.brassLight; ctx.lineWidth = s * 0.11;
+      ctx.beginPath(); ctx.arc(-s * 0.1, -s * 0.12, s * 0.34, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(190,225,240,0.4)';
+      ctx.beginPath(); ctx.arc(-s * 0.1, -s * 0.12, s * 0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = s * 0.07; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-s * 0.3, -s * 0.28); ctx.lineTo(-s * 0.12, -s * 0.4); ctx.stroke();
+      ctx.strokeStyle = PAL.woodLight; ctx.lineWidth = s * 0.14;
+      ctx.beginPath(); ctx.moveTo(s * 0.14, s * 0.12); ctx.lineTo(s * 0.42, s * 0.44); ctx.stroke();
+      break;
+    }
+    case 'quartz': {
+      ctx.fillStyle = '#eef2f0';
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.4, s * 0.34); ctx.lineTo(-s * 0.18, -s * 0.3);
+      ctx.lineTo(s * 0.12, -s * 0.44); ctx.lineTo(s * 0.42, -s * 0.05);
+      ctx.lineTo(s * 0.3, s * 0.36); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(125,139,150,0.9)'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.strokeStyle = 'rgba(201,151,63,0.95)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-s * 0.28, s * 0.26); ctx.lineTo(s * 0.05, -s * 0.3); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s * 0.05, -s * 0.05); ctx.lineTo(s * 0.34, s * 0.2); ctx.stroke();
+      break;
+    }
+    case 'assayStamp': {
+      ctx.fillStyle = PAL.woodLight;
+      ctx.beginPath(); ctx.ellipse(0, -s * 0.3, s * 0.17, s * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(-s * 0.07, -s * 0.16, s * 0.14, s * 0.3);
+      ctx.fillStyle = PAL.brass;
+      rr(ctx, -s * 0.34, s * 0.12, s * 0.68, s * 0.3, 3); ctx.fill();
+      ctx.fillStyle = '#3a2c08'; ctx.font = `bold ${s * 0.3}px Georgia, serif`; ctx.textAlign = 'center';
+      ctx.fillText('Au', 0, s * 0.37);
       break;
     }
     default:
